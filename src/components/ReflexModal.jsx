@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import Sheet from './Sheet.jsx';
 import SpeedToggle from './SpeedToggle.jsx';
 import SpeakInput from './SpeakInput.jsx';
-import { Farmer } from './Scene.jsx';
+import { Sprite, SPRITES } from './Pixel.jsx';
 import { speakLines, stopSpeaking } from '../lib/speech.js';
 import { tokens } from '../lib/score.js';
 import { Coin, Speaker } from './Icons.jsx';
@@ -43,7 +43,7 @@ export default function ReflexModal({ item, sellCrop, lang, rate, onRate, forceT
   return (
     <Sheet title="🧺 Bán hàng cho bà Rosie" subtitle="Nghe câu hỏi và trả lời bằng giọng nói" onClose={onClose}>
       <div className="flex items-end gap-3">
-        <div className="h-28 w-20 shrink-0"><Farmer /></div>
+        <div className="h-24 w-[68px] shrink-0"><Sprite rows={SPRITES.vendor} className="bob h-full w-full" /></div>
         <div className="card relative flex-1 p-3">
           <div className="absolute -left-3 bottom-5 h-0 w-0 border-y-8 border-r-[12px] border-y-transparent border-r-[#e7d3ad]" />
           {showQ || answer ? <p className="text-lg font-bold">{item.q}</p> : <p className="italic opacity-60">(Câu hỏi đang ẩn – hãy nghe!)</p>}

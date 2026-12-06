@@ -25,6 +25,7 @@ export function defaultState() {
     lessonIndex: 0, // ngày bài học hiện tại (0..6, vòng lại)
     quest: freshQuest(),
     stats: { listening: 0, shadowing: 0, reflex: 0, bestScore: 0 },
+    vocab: [], // từ đã thu hoạch
     settings: { accent: 'en-US', rate: 1, sound: true, inputMode: 'auto' },
   };
 }
@@ -45,7 +46,7 @@ export function load() {
     if (!raw) return defaultState();
     const d = defaultState();
     const s = JSON.parse(raw);
-    return rollDay({ ...d, ...s, settings: { ...d.settings, ...s.settings }, stats: { ...d.stats, ...s.stats }, seeds: { ...d.seeds, ...s.seeds }, crops: { ...d.crops, ...s.crops } });
+    return rollDay({ ...d, ...s, settings: { ...d.settings, ...s.settings }, stats: { ...d.stats, ...s.stats }, seeds: { ...d.seeds, ...s.seeds }, crops: { ...d.crops, ...s.crops }, vocab: Array.isArray(s.vocab) ? s.vocab : [] });
   } catch {
     return defaultState();
   }

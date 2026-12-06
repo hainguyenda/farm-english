@@ -1,11 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { LESSONS } from './data/lessons.js';
+import { LESSONS, VOCAB } from './data/lessons.js';
 import { load, save, defaultState, rollDay, todayKey, QUEST_GOALS } from './lib/storage.js';
 import { sfx, unlockAudio, setSfxEnabled } from './lib/sfx.js';
 import { CROPS, STAGE_NAMES, REWARDS } from './lib/game.js';
-import Plant from './components/Plant.jsx';
-import { RainCloud, Farmer, Barn, Fence, Sun } from './components/Scene.jsx';
+import { Sprite, SPRITES, CROP_SPRITE, STAGE_SPRITE, Sign } from './components/Pixel.jsx';
+import { Ground, NoticeBoard, SeedStall, Well, Diner, Decor, pos } from './components/Village.jsx';
+import WordCard from './components/WordCard.jsx';
+import VocabSheet from './components/VocabSheet.jsx';
 import { Coin, Drop, Seed, Flame, Basket, Gear } from './components/Icons.jsx';
+
+// Vị trí trên bản đồ (đơn vị 100 x 150)
+const PLOT_X = [37, 57, 77];
+const PLOT_Y = [10, 31, 52];
+const PLOT_W = 18;
+const PLOT_H = 19;
+const SPOTS = { home: [24, 78], well: [17, 63], stall: [20, 42], board: [19, 14], diner: [46, 116] };
 import ListeningModal from './components/ListeningModal.jsx';
 import ShadowingModal from './components/ShadowingModal.jsx';
 import ReflexModal from './components/ReflexModal.jsx';
@@ -21,6 +30,8 @@ export default function App() {
   const [toast, setToast] = useState('');
   const [watering, setWatering] = useState(-1);
   const [pulseCloud, setPulseCloud] = useState(false);
+  const [avatar, setAvatar] = useState({ x: SPOTS.home[0], y: SPOTS.home[1], flip: false, walking: false });
+  const walkTimer = useRef(null);
   const lastTap = useRef({ x: window.innerWidth / 2, y: window.innerHeight / 2 });
   const toastTimer = useRef(null);
 
@@ -58,6 +69,17 @@ export default function App() {
     toastTimer.current = setTimeout(() => setToast(''), 2600);
   };
 
+  // Nhân vật đi tới vị trí rồi mới thực hiện hành động
+  const walkTo = ([x, y], then) => {
+    setAvatar((a) => {
+      const dist = Math.hypot(x - a.x, y - a.y);
+      const ms = Math.min(650, Math.max(160, dist * 9));
+      clearTimeout(walkTimer.current);
+      walkTimer.current = setTimeout(() => { setAvatar((b) => ({ ...b, walking: false })); then?.(); }, ms);
+      return { x, y, flip: x < a.x, walking: true, ms };
+    });
+  };
+
   const popFx = useCallback((items, at) => {
     const base = at || lastTap.current;
     const batch = items.map((it, i) => ({ ...it, id: Math.random(), x: base.x + (i - (items.length - 1) / 2) * 56, y: base.y - 10 }));
@@ -83,12 +105,15 @@ export default function App() {
 
   // ---------- Hành động nông trại ----------
   const tapPlot = (i) => {
-    const p = state.plots[i];
     sfx('tap');
+    walkTo([PLOT_X[i % 3] + PLOT_W / 2 - 3, PLOT_Y[Math.floor(i / 3)] + PLOT_H - 6], () => actPlot(i));
+  };
+  const actPlot = (i) => {
+    const p = state.plots[i];
     if (!p) { setModal({ type: 'seed', mode: 'plant', plot: i }); return; }
     if (p.stage < 3) {
       if (state.water <= 0) {
-        showToast('Hết nước! Chạm vào đám mây ☁️ để nghe & lấy nước');
+        showToast('Hết nước! Ra Giếng để luyện nghe & lấy nước 💧');
         setPulseCloud(true); setTimeout(() => setPulseCloud(false), 2400);
         sfx('fail');
         return;
@@ -145,18 +170,26 @@ export default function App() {
     const i = modal.plot;
     const crop = state.plots[i]?.crop;
     const bonus = score >= 0.9 ? REWARDS.shadowBonusGold : 0;
+    const dayWords = VOCAB[state.lessonIndex % VOCAB.length];
+    const have = new Set(state.vocab.map((v) => v.w));
+    const fresh = dayWords.find((w) => !have.has(w.w));
+    const word = fresh || dayWords[state.stats.shadowing % dayWords.length];
     setState((s) => {
       const plots = [...s.plots];
       plots[i] = null;
       const n = bumpQuest(s, 'shadowing');
-      return { ...n, plots, gold: s.gold + bonus, crops: { ...s.crops, [crop]: s.crops[crop] + 1 }, stats: { ...n.stats, bestScore: Math.max(s.stats.bestScore, score) } };
+      return {
+        ...n, plots, gold: s.gold + bonus,
+        crops: { ...s.crops, [crop]: s.crops[crop] + 1 },
+        stats: { ...n.stats, bestScore: Math.max(s.stats.bestScore, score) },
+        vocab: fresh ? [...s.vocab, { ...fresh, date: todayKey() }] : s.vocab,
+      };
     });
-    setModal(null);
     sfx('coin');
     const el = document.getElementById(`plot-${i}`)?.getBoundingClientRect();
     const at = el ? { x: el.left + el.width / 2, y: el.top + el.height / 3 } : undefined;
     popFx([{ kind: 'crop', crop }, ...(bonus ? [{ kind: 'gold', n: bonus }] : [])], at);
-    showToast(`Thu hoạch 1 ${CROPS[crop].name}! Mang bán cho bà Rosie 🧺`);
+    setModal({ type: 'word', word, crop, isNew: !!fresh });
   };
 
   const bestCrop = Object.keys(CROPS).filter((c) => state.crops[c] > 0).sort((a, b) => CROPS[b].sellPrice - CROPS[a].sellPrice)[0];
@@ -209,12 +242,12 @@ export default function App() {
     const empty = state.plots.some((p) => !p);
     const seedsLeft = Object.values(state.seeds).some((n) => n > 0);
     if (hasReady) return 'Cây đã chín ✨ – chạm vào để luyện nói & thu hoạch';
-    if (bestCrop && q.reflex < QUEST_GOALS.reflex) return 'Có nông sản – chạm bà Rosie để bán hàng';
+    if (bestCrop && q.reflex < QUEST_GOALS.reflex) return 'Có nông sản – mang tới Quán bà Rosie để bán';
     if (hasGrowing && state.water > 0) return 'Chạm ô đất đang trồng để tưới nước 💧';
-    if (hasGrowing) return 'Chạm đám mây ☁️ để nghe & lấy nước';
+    if (hasGrowing) return 'Hết nước – ra Giếng luyện nghe để lấy nước';
     if (empty && seedsLeft) return 'Chạm ô đất trống để gieo hạt 🌱';
-    if (!seedsLeft) return 'Hết hạt – vào Cửa hàng mua thêm';
-    return 'Chạm đám mây ☁️ để luyện nghe';
+    if (!seedsLeft) return 'Hết hạt – ghé Shop hạt mua thêm';
+    return 'Ra Giếng để luyện nghe';
   })();
 
   const FxIcon = ({ f }) => {
@@ -222,7 +255,7 @@ export default function App() {
     if (f.kind === 'gold') return <span className="flex items-center gap-1">+{f.n} <Coin s={26} /></span>;
     if (f.kind === 'seed') return <span className="flex items-center gap-1">+{f.n} <Seed s={26} /></span>;
     if (f.kind === 'streak') return <span className="flex items-center gap-1">+1 <Flame s={26} /></span>;
-    if (f.kind === 'crop') return <span className="flex items-center gap-1">+1 <span className="inline-block h-10 w-10"><Plant crop={f.crop} stage={3} /></span></span>;
+    if (f.kind === 'crop') return <span className="flex items-center gap-1">+1 <Sprite rows={CROP_SPRITE[f.crop]} className="h-9 w-9" /></span>;
     return <span>{f.text}</span>;
   };
 
@@ -230,7 +263,7 @@ export default function App() {
   const seedTotal = Object.values(state.seeds).reduce((a, b) => a + b, 0);
 
   return (
-    <div className="no-select relative mx-auto flex h-[100dvh] max-w-md flex-col overflow-hidden bg-gradient-to-b from-[#8fd3f4] via-[#bfe8f7] to-[#bfe8f7]">
+    <div className="no-select relative mx-auto flex h-[100dvh] max-w-md flex-col overflow-hidden bg-[#6cbf3f]">
       {/* HUD */}
       <header className="pt-safe z-10 px-3">
         <div className="flex items-center gap-2">
@@ -274,67 +307,101 @@ export default function App() {
         </div>
       </header>
 
-      {/* Bầu trời */}
-      <section className="relative h-[24%] min-h-[150px] shrink-0">
-        <div className="absolute right-4 top-1 h-12 w-12"><Sun /></div>
-        <button
-          aria-label="Mây mưa – luyện nghe"
-          onClick={() => { sfx('tap'); setModal({ type: 'listen', key: Math.random() }); }}
-          className={`absolute left-3 top-1 h-[92px] w-[130px] active:scale-95 ${pulseCloud ? 'animate-bounce' : ''}`}
-        >
-          <RainCloud raining={pulseCloud || modal?.type === 'listen'} />
-          <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-sky-500 px-2 py-0.5 text-[11px] font-bold text-white shadow">Nghe → 💧</span>
-        </button>
-        <div className="absolute bottom-0 right-3 h-[80px] w-[96px]"><Barn /></div>
-        <button
-          aria-label="Bà Rosie – bán hàng"
-          onClick={() => { sfx('tap'); setModal({ type: 'reflex' }); }}
-          className="absolute bottom-[-6px] left-[46%] h-[92px] w-[66px] -translate-x-1/2 active:scale-95"
-        >
-          <Farmer />
-          {bestCrop && <span className="absolute -top-3 left-1/2 -translate-x-1/2 animate-bounce rounded-full bg-orange-400 px-2 text-sm font-extrabold text-white shadow">!</span>}
-        </button>
-      </section>
+      {/* Bản đồ làng */}
+      <div className="relative min-h-0 flex-1">
+      <main className="absolute inset-0 overflow-y-auto overscroll-contain">
+        <div className="relative mx-auto w-full" style={{ aspectRatio: '100 / 150' }}>
+          <Ground />
+          <Decor />
 
-      {/* Cánh đồng */}
-      <main className="relative flex min-h-0 flex-1 flex-col bg-gradient-to-b from-[#8fd16a] to-[#6fb345] px-3 pt-1">
-        <div className="pointer-events-none absolute inset-x-0 -top-6 h-8"><Fence /></div>
-        <div className="relative z-[1] mt-3 rounded-2xl bg-white/80 px-3 py-2 text-center text-sm font-bold shadow">{hint}</div>
-        <div className="flex min-h-0 flex-1 items-center justify-center py-2">
-          <div className="grid aspect-square h-full max-h-[100%] w-auto max-w-full grid-cols-3 gap-2 rounded-3xl bg-[#7aa54c] p-2 shadow-inner">
-            {state.plots.map((p, i) => (
+          <Sign style={{ ...pos(50, 1), transform: 'translateX(-10%)' }}>Ruộng · {lesson.topicVi}</Sign>
+
+          {/* Bảng tin (Bước 2) */}
+          <button aria-label="Bảng tin" className="absolute active:scale-95" style={pos(2, 6, 17, 14)} onClick={() => { sfx('tap'); walkTo(SPOTS.board, () => showToast('Bảng tin (luyện Đọc) sẽ mở ở Bước 2 📰')); }}>
+            <NoticeBoard />
+          </button>
+          <Sign style={pos(3, 21)}>Bảng tin</Sign>
+
+          {/* Shop hạt */}
+          <button aria-label="Shop hạt giống" className="absolute active:scale-95" style={pos(1, 30, 19, 16)} onClick={() => { sfx('tap'); walkTo(SPOTS.stall, () => setModal({ type: 'seed', mode: 'shop' })); }}>
+            <SeedStall />
+          </button>
+          <Sign style={pos(3, 47)}>Shop hạt</Sign>
+
+          {/* Giếng – Nghe */}
+          <button aria-label="Giếng nước – luyện nghe" className={`absolute active:scale-95 ${pulseCloud ? 'animate-bounce' : ''}`} style={pos(3, 54, 13, 14)} onClick={() => { sfx('tap'); walkTo(SPOTS.well, () => setModal({ type: 'listen', key: Math.random() })); }}>
+            <Well />
+          </button>
+          <Sign style={pos(2, 69)} className="!bg-[#2f6fb0]">💧 Giếng · Nghe</Sign>
+
+          {/* Quán bà Rosie – bán hàng */}
+          <button aria-label="Quán bà Rosie – bán hàng" className="absolute active:scale-[.97]" style={pos(34, 92, 30, 24)} onClick={() => { sfx('tap'); walkTo(SPOTS.diner, () => setModal({ type: 'reflex' })); }}>
+            <Diner />
+          </button>
+          <Sign style={pos(36, 89)} className="!bg-[#2f8f8a]">Quán bà Rosie · Bán hàng</Sign>
+          <button aria-label="Bà Rosie" className="absolute z-[2]" style={pos(54, 108, 6, 8.4)} onClick={() => { sfx('tap'); walkTo(SPOTS.diner, () => setModal({ type: 'reflex' })); }}>
+            <Sprite rows={SPRITES.vendor} className="bob h-full w-full" flip />
+            {bestCrop && <span className="absolute -top-4 left-1/2 -translate-x-1/2 animate-bounce border-2 border-[#5a3a1e] bg-orange-400 px-1 text-xs font-black text-white">!</span>}
+          </button>
+
+          {/* Ô ruộng 3x3, mỗi ô 2x2 cây */}
+          {state.plots.map((p, i) => {
+            const x = PLOT_X[i % 3];
+            const y = PLOT_Y[Math.floor(i / 3)];
+            const rows = p ? (p.stage === 3 ? CROP_SPRITE[p.crop] : STAGE_SPRITE[p.stage]) : null;
+            return (
               <button
                 id={`plot-${i}`}
                 key={i}
                 onClick={() => tapPlot(i)}
-                className={`relative aspect-square rounded-2xl border-b-[6px] border-[#6b4529] active:scale-95 transition-transform ${watering === i ? 'bg-[#7a5134]' : 'bg-[#9a6a43]'}`}
-                style={{ backgroundImage: 'repeating-linear-gradient(0deg, rgba(0,0,0,.06) 0 4px, transparent 4px 12px)' }}
+                className={`absolute border-[3px] active:scale-95 transition-transform ${p?.stage === 3 ? 'border-[#ffd95a]' : 'border-[#4d2c0f]'} ${watering === i ? 'bg-[#5e3d24]' : 'bg-[#8a5a36]'}`}
+                style={{ ...pos(x, y, PLOT_W, PLOT_H), backgroundImage: 'repeating-linear-gradient(0deg, rgba(0,0,0,.14) 0 2px, transparent 2px 7px)', boxShadow: '2px 3px 0 rgba(0,0,0,.25)' }}
                 aria-label={p ? `${CROPS[p.crop].name} – ${STAGE_NAMES[p.stage]}` : 'Ô đất trống'}
               >
-                {p ? <div className="absolute inset-1"><Plant crop={p.crop} stage={p.stage} /></div> : <span className="text-2xl font-black text-white/40">+</span>}
+                {p ? (
+                  <div className={`grid h-full w-full grid-cols-2 grid-rows-2 p-[6%] ${p.stage > 0 ? 'sway' : ''}`}>
+                    {[0, 1, 2, 3].map((k) => <Sprite key={k} rows={rows} className="h-full w-full" />)}
+                  </div>
+                ) : (
+                  <span className="text-xl font-black text-white/35">+</span>
+                )}
                 {watering === i && (
                   <div className="pointer-events-none absolute inset-0">
-                    {[20, 45, 70].map((x, k) => (
-                      <svg key={x} className="drop absolute top-0" style={{ left: `${x}%`, animationDelay: `${k * 0.12}s` }} width="10" height="14" viewBox="0 0 10 14"><path d="M5 0 C3 5 0 7 0 10 a5 4 0 0010 0 C10 7 7 5 5 0z" fill="#4fb3f0" /></svg>
+                    {[20, 45, 70].map((dx, k) => (
+                      <svg key={dx} className="drop absolute top-0" style={{ left: `${dx}%`, animationDelay: `${k * 0.12}s` }} width="8" height="12" viewBox="0 0 4 6" shapeRendering="crispEdges"><rect x="1" y="0" width="2" height="2" fill="#7cc4f5" /><rect x="0" y="2" width="4" height="3" fill="#4fb3f0" /><rect x="1" y="5" width="2" height="1" fill="#1f7fc0" /></svg>
                     ))}
                   </div>
                 )}
-                {p && (
-                  <span className={`absolute bottom-1 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full px-1.5 text-[10px] font-bold ${p.stage === 3 ? 'bg-yellow-300 text-bark' : 'bg-black/30 text-white'}`}>
-                    {p.stage === 3 ? '🎤 Thu hoạch' : STAGE_NAMES[p.stage]}
-                  </span>
+                {p?.stage === 3 && <span className="absolute -right-2 -top-3 border-2 border-[#5a3a1e] bg-[#ffd95a] px-1 text-[10px] font-black">🎤</span>}
+                {p && p.stage < 3 && (
+                  <span className="absolute -bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap bg-black/45 px-1 text-[9px] font-bold text-white">{STAGE_NAMES[p.stage]}</span>
                 )}
               </button>
-            ))}
+            );
+          })}
+
+          {/* Nhân vật */}
+          <div
+            className="pointer-events-none absolute z-[4]"
+            style={{ ...pos(avatar.x, avatar.y, 6, 8.4), transition: `left ${avatar.ms || 0}ms linear, top ${avatar.ms || 0}ms linear` }}
+          >
+            <Sprite rows={SPRITES.farmer} className={`h-full w-full ${avatar.walking ? 'bob' : ''}`} flip={avatar.flip} />
+            <div className="mx-auto -mt-0.5 h-1 w-3/4 rounded-full bg-black/20" />
           </div>
+
         </div>
       </main>
+      <div className="pointer-events-none absolute inset-x-2 bottom-2 z-[5] mx-auto max-w-sm border-2 border-[#5a3a1e] bg-[#fff7e6]/95 px-2 py-1.5 text-center text-xs font-bold shadow-[2px_2px_0_rgba(0,0,0,.25)]">
+        {hint}
+      </div>
+      </div>
 
       {/* Thanh công cụ dưới */}
-      <nav className="pb-safe z-10 grid grid-cols-3 gap-2 whitespace-nowrap bg-[#6b4529] px-3 pt-2">
-        <button className="btn-blue text-sm" onClick={() => setModal({ type: 'listen', key: Math.random() })}>☁️ Nghe</button>
-        <button className="btn-cream text-sm" onClick={() => setModal({ type: 'seed', mode: 'shop' })}>🌱 Hạt</button>
-        <button className="btn-orange text-sm" onClick={() => setModal({ type: 'reflex' })}>🧺 Bán hàng</button>
+      <nav className="pb-safe z-10 grid grid-cols-4 gap-1.5 whitespace-nowrap border-t-4 border-[#4d2c0f] bg-[#6b4529] px-2 pt-2">
+        <button className="btn-blue px-1 text-[13px]" onClick={() => walkTo(SPOTS.well, () => setModal({ type: 'listen', key: Math.random() }))}>💧 Nghe</button>
+        <button className="btn-cream px-1 text-[13px]" onClick={() => walkTo(SPOTS.stall, () => setModal({ type: 'seed', mode: 'shop' }))}>🌱 Hạt</button>
+        <button className="btn-orange px-1 text-[13px]" onClick={() => walkTo(SPOTS.diner, () => setModal({ type: 'reflex' }))}>🧺 Bán</button>
+        <button className="btn-cream px-1 text-[13px]" onClick={() => setModal({ type: 'vocab' })}>📒 Từ {state.vocab.length}</button>
       </nav>
 
       {/* Hiệu ứng bay lên */}
@@ -382,6 +449,10 @@ export default function App() {
       {modal?.type === 'seed' && (
         <SeedSheet mode={modal.mode} seeds={state.seeds} gold={state.gold} onPlant={plant} onBuy={buy} onClose={() => setModal(null)} />
       )}
+      {modal?.type === 'word' && (
+        <WordCard word={modal.word} crop={modal.crop} isNew={modal.isNew} lang={lang} onNotebook={() => setModal({ type: 'vocab' })} onClose={() => setModal(null)} />
+      )}
+      {modal?.type === 'vocab' && <VocabSheet vocab={state.vocab} lang={lang} onClose={() => setModal(null)} />}
       {modal?.type === 'settings' && (
         <SettingsSheet
           state={state}

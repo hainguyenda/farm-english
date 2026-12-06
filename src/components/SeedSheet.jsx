@@ -1,5 +1,5 @@
 import Sheet from './Sheet.jsx';
-import Plant from './Plant.jsx';
+import { Sprite, CROP_SPRITE } from './Pixel.jsx';
 import { Coin, Seed } from './Icons.jsx';
 import { CROPS } from '../lib/game.js';
 
@@ -10,7 +10,7 @@ export default function SeedSheet({ mode, seeds, gold, onPlant, onBuy, onClose }
       <div className="space-y-3">
         {Object.entries(CROPS).map(([id, c]) => (
           <div key={id} className="card flex items-center gap-3 p-3">
-            <div className="h-16 w-16 shrink-0 rounded-2xl bg-[#c99a6b]/40"><Plant crop={id} stage={3} /></div>
+            <div className="grid h-16 w-16 shrink-0 place-items-center border-[3px] border-[#4d2c0f] bg-[#8a5a36]"><Sprite rows={CROP_SPRITE[id]} className="h-11 w-11" /></div>
             <div className="flex-1">
               <p className="font-extrabold">{c.name} <span className="text-sm font-normal opacity-60">({c.en})</span></p>
               <p className="flex items-center gap-1 text-sm"><Seed s={16} /> Có: <b>{seeds[id] || 0}</b> · Bán: {c.sellPrice} <Coin s={14} /></p>

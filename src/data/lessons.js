@@ -375,3 +375,49 @@ export const LESSONS = [
     ],
   },
 ];
+
+// Từ vựng mở khoá khi thu hoạch (4 từ / ngày), theo thứ tự ngày trong LESSONS.
+export const VOCAB = [
+  [
+    { w: 'routine', ipa: '/ruːˈtiːn/', pos: 'danh từ', vi: 'thói quen hằng ngày', ex: 'My morning routine is very simple.', exVi: 'Thói quen buổi sáng của mình rất đơn giản.' },
+    { w: 'relaxed', ipa: '/rɪˈlækst/', pos: 'tính từ', vi: 'thư thái, thoải mái', ex: 'I feel more relaxed without my phone.', exVi: 'Mình thấy thư thái hơn khi không cầm điện thoại.' },
+    { w: 'run late', ipa: '/rʌn leɪt/', pos: 'cụm động từ', vi: 'bị trễ', ex: "Sorry, I'm running a little late.", exVi: 'Xin lỗi, mình đang bị trễ một chút.' },
+    { w: 'to go', ipa: '/tə ɡoʊ/', pos: 'cụm từ', vi: 'mang đi (đồ ăn/uống)', ex: 'Can I get a latte to go?', exVi: 'Cho mình một ly latte mang đi nhé?' },
+  ],
+  [
+    { w: 'swamped', ipa: '/swɑːmpt/', pos: 'tính từ', vi: 'ngập việc', ex: "I'm completely swamped this week.", exVi: 'Tuần này mình ngập việc luôn.' },
+    { w: 'catch up on', ipa: '/kætʃ ʌp ɑːn/', pos: 'cụm động từ', vi: 'làm bù, bắt kịp', ex: 'I stayed home to catch up on sleep.', exVi: 'Mình ở nhà để ngủ bù.' },
+    { w: 'grab lunch', ipa: '/ɡræb lʌntʃ/', pos: 'cụm từ', vi: 'đi ăn trưa (nhanh)', ex: "Let's grab lunch after the meeting.", exVi: 'Họp xong mình đi ăn trưa nhé.' },
+    { w: 'colleague', ipa: '/ˈkɑːliːɡ/', pos: 'danh từ', vi: 'đồng nghiệp', ex: 'My new colleague is really friendly.', exVi: 'Đồng nghiệp mới của mình rất thân thiện.' },
+  ],
+  [
+    { w: 'deadline', ipa: '/ˈdedlaɪn/', pos: 'danh từ', vi: 'hạn chót', ex: 'The deadline is the end of the month.', exVi: 'Hạn chót là cuối tháng.' },
+    { w: 'reschedule', ipa: '/ˌriːˈskedʒuːl/', pos: 'động từ', vi: 'dời lịch, sắp xếp lại', ex: 'Can we reschedule the meeting to Thursday?', exVi: 'Mình dời cuộc họp sang thứ Năm được không?' },
+    { w: 'update', ipa: '/ˈʌpdeɪt/', pos: 'danh từ', vi: 'thông tin cập nhật', ex: 'Could you give us a quick update?', exVi: 'Bạn cập nhật nhanh cho mọi người được không?' },
+    { w: 'on the same page', ipa: '/ɑːn ðə seɪm peɪdʒ/', pos: 'thành ngữ', vi: 'cùng hiểu một ý', ex: "Let's make sure we're on the same page.", exVi: 'Mình cùng chắc chắn là hiểu ý nhau nhé.' },
+  ],
+  [
+    { w: 'recommend', ipa: '/ˌrekəˈmend/', pos: 'động từ', vi: 'gợi ý, giới thiệu', ex: 'What would you recommend here?', exVi: 'Ở đây bạn gợi ý món gì?' },
+    { w: 'on sale', ipa: '/ɑːn seɪl/', pos: 'cụm từ', vi: 'đang giảm giá', ex: 'This jacket is on sale today.', exVi: 'Áo khoác này hôm nay đang giảm giá.' },
+    { w: 'bill', ipa: '/bɪl/', pos: 'danh từ', vi: 'hóa đơn', ex: 'Could we get the bill, please?', exVi: 'Cho tụi mình xin hóa đơn nhé.' },
+    { w: 'separately', ipa: '/ˈsepərətli/', pos: 'trạng từ', vi: 'riêng (từng người)', ex: 'Can we pay separately?', exVi: 'Tụi mình trả riêng được không?' },
+  ],
+  [
+    { w: 'available', ipa: '/əˈveɪləbl/', pos: 'tính từ', vi: 'rảnh, có mặt', ex: 'Is Mark available right now?', exVi: 'Anh Mark có rảnh lúc này không?' },
+    { w: 'attach', ipa: '/əˈtætʃ/', pos: 'động từ', vi: 'đính kèm', ex: "I've attached the file to this email.", exVi: 'Mình đã đính kèm tệp trong email này.' },
+    { w: 'reminder', ipa: '/rɪˈmaɪndər/', pos: 'danh từ', vi: 'lời nhắc', ex: 'Just a quick reminder about the report.', exVi: 'Nhắc nhanh về bản báo cáo nhé.' },
+    { w: 'break up', ipa: '/breɪk ʌp/', pos: 'cụm động từ', vi: '(tiếng) bị ngắt quãng', ex: "Sorry, you're breaking up.", exVi: 'Xin lỗi, tiếng bạn bị ngắt quãng.' },
+  ],
+  [
+    { w: 'hiking', ipa: '/ˈhaɪkɪŋ/', pos: 'danh từ', vi: 'đi bộ đường dài, leo núi', ex: "Let's go hiking this weekend.", exVi: 'Cuối tuần này đi leo núi nhé.' },
+    { w: 'from scratch', ipa: '/frəm skrætʃ/', pos: 'thành ngữ', vi: 'từ đầu, tự làm hết', ex: 'I made the pasta from scratch.', exVi: 'Mình tự làm mì pasta từ đầu.' },
+    { w: 'count me in', ipa: '/kaʊnt mi ɪn/', pos: 'thành ngữ', vi: 'tính cả tôi nhé', ex: 'A picnic? Count me in!', exVi: 'Đi picnic à? Tính cả mình nhé!' },
+    { w: 'be into', ipa: '/bi ˈɪntuː/', pos: 'cụm động từ', vi: 'mê, thích', ex: "I've been really into cooking lately.", exVi: 'Dạo này mình rất mê nấu ăn.' },
+  ],
+  [
+    { w: 'freeze', ipa: '/friːz/', pos: 'động từ', vi: '(máy) bị đơ', ex: 'My laptop keeps freezing.', exVi: 'Laptop của mình cứ bị đơ.' },
+    { w: 'give someone a hand', ipa: '/ɡɪv ə hænd/', pos: 'thành ngữ', vi: 'giúp ai một tay', ex: 'Could you give me a hand with this?', exVi: 'Bạn giúp mình một tay được không?' },
+    { w: 'figure out', ipa: '/ˈfɪɡjər aʊt/', pos: 'cụm động từ', vi: 'tìm ra cách', ex: "Let's figure it out together.", exVi: 'Cùng nhau tìm cách nhé.' },
+    { w: 'stressed', ipa: '/strest/', pos: 'tính từ', vi: 'căng thẳng', ex: 'You look stressed. Are you okay?', exVi: 'Trông bạn căng thẳng. Bạn ổn chứ?' },
+  ],
+];
