@@ -6,10 +6,10 @@ export const todayKey = (d = new Date()) =>
 
 const dayDiff = (a, b) => Math.round((new Date(b) - new Date(a)) / 86400000);
 
-export const QUEST_GOALS = { listening: 3, shadowing: 3, reflex: 2 };
+export const QUEST_GOALS = { listening: 3, shadowing: 3, reflex: 2, reading: 1, writing: 1 };
 
 export function freshQuest() {
-  return { date: todayKey(), listening: 0, shadowing: 0, reflex: 0, claimed: false, cursor: { listening: 0, shadowing: 0, reflex: 0 } };
+  return { date: todayKey(), listening: 0, shadowing: 0, reflex: 0, reading: 0, writing: 0, claimed: false, cursor: { listening: 0, shadowing: 0, reflex: 0 } };
 }
 
 export function defaultState() {
@@ -24,8 +24,11 @@ export function defaultState() {
     lastQuestDate: null, // ngày gần nhất hoàn thành Daily Quest
     lessonIndex: 0, // ngày bài học hiện tại (0..6, vòng lại)
     quest: freshQuest(),
-    stats: { listening: 0, shadowing: 0, reflex: 0, bestScore: 0 },
-    vocab: [], // từ đã thu hoạch
+    stats: { listening: 0, shadowing: 0, reflex: 0, reading: 0, writing: 0, bestScore: 0 },
+    vocab: [], // từ đã thu hoạch / đã lưu
+    decor: {}, // đồ trang trí đã mua
+    aiLessons: {}, // ngày -> bài học AI tạo
+    ai: { provider: 'gemini', key: '', model: '', level: 'B1', topics: 'Giao tiếp hằng ngày, công sở, hội thoại tự nhiên', auto: true },
     settings: { accent: 'en-US', rate: 1, sound: true, inputMode: 'auto' },
   };
 }
@@ -46,7 +49,9 @@ export function load() {
     if (!raw) return defaultState();
     const d = defaultState();
     const s = JSON.parse(raw);
-    return rollDay({ ...d, ...s, settings: { ...d.settings, ...s.settings }, stats: { ...d.stats, ...s.stats }, seeds: { ...d.seeds, ...s.seeds }, crops: { ...d.crops, ...s.crops }, vocab: Array.isArray(s.vocab) ? s.vocab : [] });
+    return rollDay({ ...d, ...s, settings: { ...d.settings, ...s.settings }, stats: { ...d.stats, ...s.stats }, seeds: { ...d.seeds, ...s.seeds }, crops: { ...d.crops, ...s.crops }, vocab: Array.isArray(s.vocab) ? s.vocab : [],
+      decor: s.decor || {}, aiLessons: s.aiLessons || {}, ai: { ...d.ai, ...s.ai },
+      quest: { ...freshQuest(), ...s.quest, cursor: { ...freshQuest().cursor, ...(s.quest?.cursor || {}) } } });
   } catch {
     return defaultState();
   }
@@ -57,7 +62,8 @@ export function save(s) {
 }
 
 export function exportJSON(s) {
-  const blob = new Blob([JSON.stringify(s, null, 2)], { type: 'application/json' });
+  // không xuất API key ra file sao lưu
+  const blob = new Blob([JSON.stringify({ ...s, ai: { ...s.ai, key: '' } }, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;

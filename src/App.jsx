@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { LESSONS, VOCAB } from './data/lessons.js';
+import { READING, WRITING, DECOR } from './data/step2.js';
+import { hasAI, generateLesson } from './lib/ai.js';
 import { load, save, defaultState, rollDay, todayKey, QUEST_GOALS } from './lib/storage.js';
 import { sfx, unlockAudio, setSfxEnabled } from './lib/sfx.js';
 import { CROPS, STAGE_NAMES, REWARDS } from './lib/game.js';
@@ -14,12 +16,14 @@ const PLOT_X = [37, 57, 77];
 const PLOT_Y = [10, 31, 52];
 const PLOT_W = 18;
 const PLOT_H = 19;
-const SPOTS = { home: [24, 78], well: [17, 63], stall: [20, 42], board: [19, 14], diner: [46, 116] };
+const SPOTS = { home: [24, 78], well: [17, 63], stall: [20, 42], board: [19, 14], diner: [46, 116], diary: [14, 98] };
 import ListeningModal from './components/ListeningModal.jsx';
 import ShadowingModal from './components/ShadowingModal.jsx';
 import ReflexModal from './components/ReflexModal.jsx';
 import SeedSheet from './components/SeedSheet.jsx';
 import SettingsSheet from './components/SettingsSheet.jsx';
+import ReadingModal from './components/ReadingModal.jsx';
+import WritingModal from './components/WritingModal.jsx';
 
 const yesterdayKey = () => { const d = new Date(); d.setDate(d.getDate() - 1); return todayKey(d); };
 
@@ -34,6 +38,7 @@ export default function App() {
   const walkTimer = useRef(null);
   const lastTap = useRef({ x: window.innerWidth / 2, y: window.innerHeight / 2 });
   const toastTimer = useRef(null);
+  const [generating, setGenerating] = useState(false);
 
   // Lưu mỗi khi state đổi
   useEffect(() => { save(state); setSfxEnabled(state.settings.sound); }, [state]);
@@ -87,7 +92,10 @@ export default function App() {
     setTimeout(() => setFx((f) => f.filter((x) => !batch.includes(x))), 1400);
   }, []);
 
-  const lesson = LESSONS[state.lessonIndex % LESSONS.length];
+  const dayIdx = state.lessonIndex % LESSONS.length;
+  const dayNumber = state.lessonIndex + 1;
+  const aiLesson = state.aiLessons[todayKey()];
+  const lesson = aiLesson || { ...LESSONS[dayIdx], vocab: VOCAB[dayIdx], reading: READING[dayIdx], writing: WRITING[dayIdx] };
   const cursor = state.quest.cursor;
   const listenItem = lesson.listening[cursor.listening % lesson.listening.length];
   const shadowItem = lesson.shadowing[cursor.shadowing % lesson.shadowing.length];
@@ -170,9 +178,9 @@ export default function App() {
     const i = modal.plot;
     const crop = state.plots[i]?.crop;
     const bonus = score >= 0.9 ? REWARDS.shadowBonusGold : 0;
-    const dayWords = VOCAB[state.lessonIndex % VOCAB.length];
-    const have = new Set(state.vocab.map((v) => v.w));
-    const fresh = dayWords.find((w) => !have.has(w.w));
+    const dayWords = lesson.vocab?.length ? lesson.vocab : VOCAB[dayIdx];
+    const have = new Set(state.vocab.map((v) => v.w.toLowerCase()));
+    const fresh = dayWords.find((w) => !have.has(w.w.toLowerCase()));
     const word = fresh || dayWords[state.stats.shadowing % dayWords.length];
     setState((s) => {
       const plots = [...s.plots];
@@ -203,14 +211,80 @@ export default function App() {
     popFx([{ kind: 'gold', n: gold }], { x: 70, y: window.innerHeight * 0.45 });
   };
 
+  // ---------- Đọc / Viết / Trang trí ----------
+  const onSaveWord = (entry) => {
+    setState((s) => (s.vocab.some((v) => v.w.toLowerCase() === entry.w.toLowerCase()) ? s : { ...s, vocab: [...s.vocab, { ...entry, date: todayKey() }] }));
+    showToast(`Đã lưu “${entry.w}” vào Kho từ 📒`);
+  };
+  const onReadingDone = () => {
+    setState((s) => ({
+      ...s, gold: s.gold + 10, seeds: { ...s.seeds, sunflower: s.seeds.sunflower + 1 },
+      quest: { ...s.quest, reading: s.quest.reading + 1 }, stats: { ...s.stats, reading: s.stats.reading + 1 },
+    }));
+    setModal(null);
+    sfx('success');
+    popFx([{ kind: 'seed', n: 1 }, { kind: 'gold', n: 10 }], { x: window.innerWidth / 2, y: window.innerHeight * 0.4 });
+    showToast('Nhận 1 hạt Hướng dương hiếm 🌻 – gieo để bán giá cao!');
+  };
+  const onWritingDone = () => {
+    setState((s) => ({
+      ...s, gold: s.gold + 30,
+      quest: { ...s.quest, writing: s.quest.writing + 1 }, stats: { ...s.stats, writing: s.stats.writing + 1 },
+    }));
+    setModal(null);
+    sfx('coin');
+    popFx([{ kind: 'gold', n: 30 }], { x: window.innerWidth / 2, y: window.innerHeight * 0.4 });
+    showToast('Nhận 30 vàng! Ghé Shop → Trang trí để làm đẹp nông trại 🎀');
+  };
+  const buyDecor = (d) => {
+    if (state.gold < d.price || state.decor[d.id]) return;
+    setState((s) => ({ ...s, gold: s.gold - d.price, decor: { ...s.decor, [d.id]: true } }));
+    sfx('success');
+    showToast(`Đã mua ${d.name}! Xem ngoài bản đồ nhé`);
+  };
+
+  // ---------- AI tự sinh bài ----------
+  const generateToday = async (silent) => {
+    if (!hasAI(state.ai) || generating) return;
+    setGenerating(true);
+    try {
+      const avoid = Object.values(state.aiLessons).map((l) => l.topic).slice(-10).concat(LESSONS.map((l) => l.topic));
+      const l = await generateLesson(state.ai, { level: state.ai.level, topics: state.ai.topics, dayNumber, avoid });
+      const today = todayKey();
+      setState((s) => {
+        const keep = Object.keys(s.aiLessons).sort().slice(-13);
+        const aiLessons = Object.fromEntries(keep.map((k) => [k, s.aiLessons[k]]));
+        aiLessons[today] = l;
+        return { ...s, aiLessons, quest: { ...s.quest, cursor: { listening: 0, shadowing: 0, reflex: 0 } } };
+      });
+      showToast(`✨ Bài mới: ${l.topicVi || l.topic}`);
+    } catch (e) {
+      if (!silent) showToast('AI lỗi: ' + e.message);
+      else showToast('Không tạo được bài AI – dùng bài có sẵn');
+    }
+    setGenerating(false);
+  };
+
+  // Tự tạo bài AI mỗi ngày mới (khi có key và bật tự động)
+  const autoTried = useRef('');
+  useEffect(() => {
+    const today = todayKey();
+    if (!state.ai.auto || !hasAI(state.ai) || state.aiLessons[today] || autoTried.current === today) return;
+    autoTried.current = today;
+    generateToday(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.quest.date, state.ai.key, state.ai.auto]);
+
   // ---------- Daily Quest ----------
   const q = state.quest;
   const questParts = [
     { k: 'listening', label: 'Nghe', goal: QUEST_GOALS.listening },
     { k: 'shadowing', label: 'Shadow', goal: QUEST_GOALS.shadowing },
     { k: 'reflex', label: 'Phản xạ', goal: QUEST_GOALS.reflex },
+    { k: 'reading', label: 'Đọc', goal: QUEST_GOALS.reading },
+    { k: 'writing', label: 'Viết', goal: QUEST_GOALS.writing },
   ];
-  const questDone = questParts.reduce((a, p) => a + Math.min(q[p.k], p.goal), 0);
+  const questDone = questParts.reduce((a, p) => a + Math.min(q[p.k] || 0, p.goal), 0);
   const questTotal = questParts.reduce((a, p) => a + p.goal, 0);
   const questComplete = questDone >= questTotal;
 
@@ -246,6 +320,8 @@ export default function App() {
     if (hasGrowing && state.water > 0) return 'Chạm ô đất đang trồng để tưới nước 💧';
     if (hasGrowing) return 'Hết nước – ra Giếng luyện nghe để lấy nước';
     if (empty && seedsLeft) return 'Chạm ô đất trống để gieo hạt 🌱';
+    if (q.reading < 1) return 'Ghé Bảng tin đọc tin để nhận hạt hiếm 🌻';
+    if (q.writing < 1) return 'Viết Nhật ký 3 câu để nhận 30 vàng 📔';
     if (!seedsLeft) return 'Hết hạt – ghé Shop hạt mua thêm';
     return 'Ra Giếng để luyện nghe';
   })();
@@ -286,16 +362,16 @@ export default function App() {
         {/* Daily Quest */}
         <div className="mt-2 rounded-2xl bg-cream/90 p-2 shadow">
           <div className="flex items-center justify-between text-xs font-bold">
-            <span>Ngày {(state.lessonIndex % LESSONS.length) + 1} · {lesson.topicVi}</span>
-            <span>Daily Quest {questDone}/{questTotal}</span>
+            <span className="truncate">Ngày {dayNumber} · {lesson.topicVi}{lesson.ai ? ' ✨' : ''}{generating ? ' · đang tạo bài AI…' : ''}</span>
+            <span className="shrink-0 pl-2">Quest {questDone}/{questTotal}</span>
           </div>
           <div className="mt-1 h-3 overflow-hidden rounded-full bg-[#ecdcbc]">
             <div className="h-full rounded-full bg-gradient-to-r from-leaf-300 to-leaf-500 transition-all duration-500" style={{ width: `${(questDone / questTotal) * 100}%` }} />
           </div>
-          <div className="mt-1 flex items-center gap-1 text-[11px] font-bold">
+          <div className="mt-1 flex flex-wrap items-center gap-1 text-[11px] font-bold">
             {questParts.map((p) => (
-              <span key={p.k} className={`rounded-full px-2 py-0.5 ${q[p.k] >= p.goal ? 'bg-leaf-500 text-white' : 'bg-[#f1e2c4]'}`}>
-                {p.label} {Math.min(q[p.k], p.goal)}/{p.goal}
+              <span key={p.k} className={`rounded-full px-2 py-0.5 ${(q[p.k] || 0) >= p.goal ? 'bg-leaf-500 text-white' : 'bg-[#f1e2c4]'}`}>
+                {p.label} {Math.min(q[p.k] || 0, p.goal)}/{p.goal}
               </span>
             ))}
             {questComplete && (
@@ -317,7 +393,7 @@ export default function App() {
           <Sign style={{ ...pos(50, 1), transform: 'translateX(-10%)' }}>Ruộng · {lesson.topicVi}</Sign>
 
           {/* Bảng tin (Bước 2) */}
-          <button aria-label="Bảng tin" className="absolute active:scale-95" style={pos(2, 6, 17, 14)} onClick={() => { sfx('tap'); walkTo(SPOTS.board, () => showToast('Bảng tin (luyện Đọc) sẽ mở ở Bước 2 📰')); }}>
+          <button aria-label="Bảng tin" className="absolute active:scale-95" style={pos(2, 6, 17, 14)} onClick={() => { sfx('tap'); walkTo(SPOTS.board, () => setModal({ type: 'reading' })); }}>
             <NoticeBoard />
           </button>
           <Sign style={pos(3, 21)}>Bảng tin</Sign>
@@ -333,6 +409,24 @@ export default function App() {
             <Well />
           </button>
           <Sign style={pos(2, 69)} className="!bg-[#2f6fb0]">💧 Giếng · Nghe</Sign>
+
+          {/* Nhật ký – Viết */}
+          <button aria-label="Nhật ký – luyện viết" className="absolute active:scale-95" style={pos(3, 91, 10, 10)} onClick={() => { sfx('tap'); walkTo(SPOTS.diary, () => setModal({ type: 'writing' })); }}>
+            <Sprite rows={SPRITES.diary} className="h-full w-full" />
+            {q.writing < 1 && <span className="absolute -right-1 -top-2 animate-bounce border-2 border-[#5a3a1e] bg-[#ffd95a] px-1 text-[10px] font-black">✎</span>}
+          </button>
+          <Sign style={pos(1, 102)} className="!bg-[#7a4aa8]">📔 Nhật ký · Viết</Sign>
+          {q.reading < 1 && <span className="pointer-events-none absolute z-[3] animate-bounce border-2 border-[#5a3a1e] bg-[#ffd95a] px-1 text-[10px] font-black" style={pos(16, 4)}>!</span>}
+
+          {/* Đồ trang trí đã mua */}
+          {DECOR.filter((d) => state.decor[d.id] && d.id !== 'lantern').map((d) => (
+            <div key={d.id} className="pointer-events-none absolute z-[2]" style={pos(d.x, d.y, d.w, d.h)}>
+              <Sprite rows={SPRITES[d.id]} className={`h-full w-full ${d.id === 'cat' || d.id === 'dog' ? 'bob' : ''}`} />
+            </div>
+          ))}
+          {state.decor.lantern && [31, 64.5].map((x) => (
+            <div key={x} className="pointer-events-none absolute z-[2]" style={pos(x, 103, 3, 9)}><Sprite rows={SPRITES.lantern} className="h-full w-full" /></div>
+          ))}
 
           {/* Quán bà Rosie – bán hàng */}
           <button aria-label="Quán bà Rosie – bán hàng" className="absolute active:scale-[.97]" style={pos(34, 92, 30, 24)} onClick={() => { sfx('tap'); walkTo(SPOTS.diner, () => setModal({ type: 'reflex' })); }}>
@@ -442,20 +536,38 @@ export default function App() {
           item={reflexItem}
           sellCrop={bestCrop}
           lang={lang} rate={rate} onRate={setRate} forceTyping={forceTyping}
+          ai={state.ai} level={state.ai.level}
           onDone={onReflexDone}
           onClose={() => setModal(null)}
         />
       )}
       {modal?.type === 'seed' && (
-        <SeedSheet mode={modal.mode} seeds={state.seeds} gold={state.gold} onPlant={plant} onBuy={buy} onClose={() => setModal(null)} />
+        <SeedSheet mode={modal.mode} seeds={state.seeds} gold={state.gold} decor={state.decor} onPlant={plant} onBuy={buy} onBuyDecor={buyDecor} onClose={() => setModal(null)} />
       )}
       {modal?.type === 'word' && (
         <WordCard word={modal.word} crop={modal.crop} isNew={modal.isNew} lang={lang} onNotebook={() => setModal({ type: 'vocab' })} onClose={() => setModal(null)} />
       )}
+      {modal?.type === 'reading' && lesson.reading && (
+        <ReadingModal
+          item={lesson.reading} lang={lang} rate={rate} ai={state.ai}
+          savedWords={new Set(state.vocab.map((v) => v.w.toLowerCase()))}
+          done={q.reading >= QUEST_GOALS.reading}
+          onSaveWord={onSaveWord} onComplete={onReadingDone} onClose={() => setModal(null)}
+        />
+      )}
+      {modal?.type === 'writing' && lesson.writing && (
+        <WritingModal
+          item={lesson.writing} lang={lang} ai={state.ai} level={state.ai.level}
+          done={q.writing >= QUEST_GOALS.writing}
+          onComplete={onWritingDone} onClose={() => setModal(null)}
+        />
+      )}
       {modal?.type === 'vocab' && <VocabSheet vocab={state.vocab} lang={lang} onClose={() => setModal(null)} />}
       {modal?.type === 'settings' && (
         <SettingsSheet
-          state={state}
+          state={state} lesson={lesson} dayNumber={dayNumber} generating={generating}
+          onAI={(p) => setState((s) => ({ ...s, ai: { ...s.ai, ...p } }))}
+          onGenerate={() => generateToday(false)}
           onSettings={(p) => setState((s) => ({ ...s, settings: { ...s.settings, ...p } }))}
           onImport={(s) => setState(rollDay({ ...defaultState(), ...s }))}
           onReset={() => { setState(defaultState()); setModal(null); }}

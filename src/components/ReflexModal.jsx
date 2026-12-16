@@ -8,15 +8,27 @@ import { tokens } from '../lib/score.js';
 import { Coin, Speaker } from './Icons.jsx';
 import { sfx } from '../lib/sfx.js';
 import { CROPS, REWARDS } from '../lib/game.js';
+import { hasAI, gradeSpeaking } from '../lib/ai.js';
+import AIFeedback from './AIFeedback.jsx';
 
 // NÓI (Phản xạ) -> bán nông sản cho bà Rosie lấy vàng.
-export default function ReflexModal({ item, sellCrop, lang, rate, onRate, forceTyping, onDone, onClose }) {
+export default function ReflexModal({ item, sellCrop, lang, rate, onRate, forceTyping, ai, level, onDone, onClose }) {
   const [playing, setPlaying] = useState(false);
   const [played, setPlayed] = useState(false);
   const [showQ, setShowQ] = useState(false);
   const [showFrame, setShowFrame] = useState(false);
   const [answer, setAnswer] = useState(null);
   const [feedback, setFeedback] = useState('');
+  const [fb, setFb] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [aiErr, setAiErr] = useState('');
+
+  const askAI = async () => {
+    setBusy(true); setAiErr('');
+    try { setFb(await gradeSpeaking(ai, { question: item.q, answer: answer.text, level })); }
+    catch (e) { setAiErr(e.message); }
+    setBusy(false);
+  };
 
   useEffect(() => () => stopSpeaking(), []);
 
@@ -80,6 +92,11 @@ export default function ReflexModal({ item, sellCrop, lang, rate, onRate, forceT
             <p>{item.sample}</p>
             <button className="mt-1 text-sm underline" onClick={() => play(item.sample, 'B')}>🔊 Nghe câu mẫu</button>
           </div>
+          {hasAI(ai) && !fb && (
+            <button className="w-full rounded-2xl bg-violet-500 py-3 font-bold text-white disabled:opacity-60" disabled={busy} onClick={askAI}>{busy ? 'AI đang chấm...' : '✨ AI sửa lỗi câu của bạn'}</button>
+          )}
+          {aiErr && <p className="text-sm text-red-600">{aiErr}</p>}
+          <AIFeedback fb={fb} />
           <button className="btn-orange flex w-full items-center justify-center gap-2 text-lg" onClick={() => onDone({ gold: sellCrop ? price + tip : 2 + tip, sold: sellCrop })}>
             {sellCrop ? 'Bán & nhận' : 'Nhận'} {sellCrop ? price + tip : 2 + tip} <Coin s={22} />
           </button>

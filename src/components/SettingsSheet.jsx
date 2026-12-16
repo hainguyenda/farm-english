@@ -3,9 +3,9 @@ import Sheet from './Sheet.jsx';
 import SpeedToggle from './SpeedToggle.jsx';
 import { exportJSON, parseImport } from '../lib/storage.js';
 import { speakLines, sttSupported, isStandalone } from '../lib/speech.js';
-import { LESSONS } from '../data/lessons.js';
+import AISection from './AISection.jsx';
 
-export default function SettingsSheet({ state, onSettings, onImport, onReset, onClose }) {
+export default function SettingsSheet({ state, lesson, dayNumber, generating, onSettings, onAI, onGenerate, onImport, onReset, onClose }) {
   const s = state.settings;
   const file = useRef(null);
   const [msg, setMsg] = useState('');
@@ -54,7 +54,7 @@ export default function SettingsSheet({ state, onSettings, onImport, onReset, on
       </p>
 
       <h3 className="mt-3 font-extrabold">Bài học</h3>
-      <p className="text-sm">Đang học: <b>Ngày {(state.lessonIndex % LESSONS.length) + 1}/{LESSONS.length}</b> – {LESSONS[state.lessonIndex % LESSONS.length].topicVi}. Hoàn thành Daily Quest để mở bài hôm sau.</p>
+      <p className="text-sm">Đang học: <b>Ngày {dayNumber}</b> – {lesson.topicVi}{lesson.ai ? ' ✨ (AI tạo)' : ''}. Hoàn thành Daily Quest để mở bài hôm sau.</p>
 
       <h3 className="mt-4 font-extrabold">Sao lưu dữ liệu</h3>
       <div className="mt-2 flex gap-2">
@@ -64,11 +64,10 @@ export default function SettingsSheet({ state, onSettings, onImport, onReset, on
       </div>
       {msg && <p className="mt-2 text-center text-sm font-bold">{msg}</p>}
 
-      <h3 className="mt-4 font-extrabold">AI (Gemini / OpenAI)</h3>
-      <p className="text-sm opacity-70">Sẽ có ở Bước 2: dán API key để tự sinh bài học mới mỗi ngày và chấm lỗi ngữ pháp chi tiết.</p>
+      <AISection ai={state.ai} generating={generating} onAI={onAI} onGenerate={onGenerate} />
 
       <button className="mt-6 w-full py-3 text-sm font-bold text-red-600 underline" onClick={() => { if (confirm('Xóa toàn bộ tiến độ và chơi lại từ đầu?')) onReset(); }}>Xóa dữ liệu & chơi lại</button>
-      <p className="text-center text-xs opacity-50">Farm English v0.1 · MVP</p>
+      <p className="text-center text-xs opacity-50">Farm English v0.2</p>
     </Sheet>
   );
 }
