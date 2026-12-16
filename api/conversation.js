@@ -1,5 +1,5 @@
 import { getVercelOidcToken } from '@vercel/oidc';
-import { conversationPrompt, readReply } from '../src/lib/conversation.js';
+import { conversationPrompt, readReply, replySchema } from '../src/lib/conversation.js';
 import { TURNS } from '../src/content/conversations.js';
 
 // Limit bursts in one running function instance. Only the free model is allowed.
@@ -21,11 +21,7 @@ function withinLimits(ip) {
   return true;
 }
 
-const fields = ['reply', 'vi', 'hint', 'corrected', 'tip'];
-const schema = {
-  type: 'object', additionalProperties: false, required: fields,
-  properties: Object.fromEntries(fields.map((k) => [k, { type: 'string' }])),
-};
+const schema = replySchema();
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
@@ -50,6 +46,10 @@ export default async function handler(req, res) {
         response_format: { type: 'json_schema', json_schema: { name: 'rosie', strict: true, schema } },
       }),
     });
+    if (r.status === 403) {
+      const issue = await r.json().catch(() => null);
+      if (issue?.error?.type === 'customer_verification_required') return fail(403);
+    }
     if (!r.ok) return fail(r.status === 429 ? 429 : 503);
     const result = await r.json();
     const data = JSON.parse(result.choices[0].message.content);

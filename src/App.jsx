@@ -605,7 +605,7 @@ export default function App() {
       {/* Thanh công cụ dưới */}
       <nav className="farm-nav pb-safe z-10 grid grid-cols-6 gap-1 whitespace-nowrap border-t-4 border-[#4d2c0f] bg-[#6b4529] px-1.5 pt-2">
         <button className="btn-blue relative" onClick={() => (plan ? openSession(null) : setModal({ type: 'listen', key: Math.random() }))}>
-          <span>📘</span>Học{plan && !questComplete && <i className="absolute -right-1 -top-1 h-3 w-3 rounded-full border-2 border-white bg-red-500" />}
+          <span>📘</span>Học{plan && !questComplete && <i className="absolute right-0 -top-1 h-3 w-3 rounded-full border-2 border-white bg-red-500" />}
         </button>
         <button className="btn bg-[#176e69] text-white" onClick={() => setModal({ type: 'conversation' })}><Mic s={21} />Nói AI</button>
         <button className="btn-cream" onClick={() => walkTo(SPOTS.stall, () => setModal({ type: 'seed', mode: 'shop' }))}><span>🌱</span>Hạt</button>

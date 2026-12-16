@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SCENES, scriptedLine, TURNS } from '../src/content/conversations.js';
 import { conversationPrompt, readReply } from '../src/lib/conversation.js';
-import { askRosie } from '../src/lib/ai.js';
+import { askRosie, hasLocalModel, askLocalRosie } from '../src/lib/ai.js';
 import { recordConversation, rosieTotals } from '../src/engine/analytics.js';
 import { defaultState, migrate } from '../src/lib/storage.js';
 import handler from '../api/conversation.js';
@@ -69,6 +69,29 @@ describe('Rosie conversation', () => {
     expect(options.signal).toBe(signal);
   });
 
+  it('keeps built-in AI local, uses English feedback and releases the model', async () => {
+    const send = mockFetch({});
+    const destroy = vi.fn();
+    const model = {
+      availability: async () => 'available',
+      create: async () => ({ destroy, prompt: async () => JSON.stringify({ ...line, vi: undefined, tip: 'Good work!' }) }),
+    };
+    vi.stubGlobal('LanguageModel', model);
+    expect(await hasLocalModel()).toBe(true);
+    const result = await askLocalRosie(input, new AbortController().signal);
+    expect(result.vi).toBe('');
+    expect(result.tip).toBe('Good work!');
+    expect(send).not.toHaveBeenCalled();
+    expect(destroy).toHaveBeenCalledOnce();
+  });
+
+  it('does not download on-device models', async () => {
+    const create = vi.fn();
+    vi.stubGlobal('LanguageModel', { availability: async () => 'downloadable', create });
+    expect(await hasLocalModel()).toBe(false);
+    expect(create).not.toHaveBeenCalled();
+  });
+
   it('persists only aggregate data and counts microphone time separately', () => {
     const state = defaultState();
     delete state.conversations;
@@ -107,6 +130,21 @@ describe('conversation function', () => {
     expect((await post({ ...input, pairs: [] })).code).toBe(400);
     expect((await post(input, { headers: {} })).code).toBe(415);
     expect(send).not.toHaveBeenCalled();
+  });
+
+  it('distinguishes an unverified gateway account from a transient error', async () => {
+    mockFetch({ error: { type: 'customer_verification_required' } }, 403);
+    expect((await post(input)).data).toEqual({ error: 403 });
+    mockFetch({}, 403);
+    await expect(askRosie(input, null)).rejects.toThrow('disabled');
+  });
+
+  it('bounds bursts before requesting a model reply', async () => {
+    const send = mockFetch(chat);
+    const opts = { headers: { 'content-type': 'application/json', 'x-real-ip': 'test-device' } };
+    for (let i = 0; i < 15; i++) expect((await post(input, opts)).code).toBe(200);
+    expect((await post(input, opts)).code).toBe(429);
+    expect(send).toHaveBeenCalledTimes(15);
   });
 
   it('handles throttling or unusable output without leaking provider data', async () => {

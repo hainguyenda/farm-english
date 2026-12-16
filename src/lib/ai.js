@@ -1,7 +1,7 @@
 // Kết nối AI (Gemini hoặc OpenAI) bằng API key người dùng dán vào Cài đặt.
 // Key chỉ lưu trên máy (localStorage) và gọi thẳng từ trình duyệt tới nhà cung cấp.
 
-import { conversationPrompt, readReply } from './conversation.js';
+import { conversationPrompt, readReply, replySchema } from './conversation.js';
 import { TURNS } from '../content/conversations.js';
 
 export const AI_DEFAULT_MODEL = { gemini: 'gemini-2.5-flash', openai: 'gpt-4.1-mini' };
@@ -129,6 +129,30 @@ export async function askRosie(payload, personalAI, signal) {
     method: 'POST', signal, headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
   });
+  if (response.status === 403) throw new Error('disabled');
   if (!response.ok) throw new Error(response.status === 429 ? 'busy' : 'unavailable');
   return readReply(await response.json(), last);
+}
+
+// Only offer the Prompt API when a model is already installed. No implicit downloads.
+const localOptions = {
+  expectedInputs: [{ type: 'text', languages: ['en'] }],
+  expectedOutputs: [{ type: 'text', languages: ['en'] }],
+};
+export async function hasLocalModel() {
+  try { return (await globalThis.LanguageModel?.availability(localOptions)) === 'available'; }
+  catch { return false; }
+}
+
+export async function askLocalRosie(payload, signal) {
+  const { system, user } = conversationPrompt(payload, true);
+  const session = await globalThis.LanguageModel.create({
+    ...localOptions, signal, initialPrompts: [{ role: 'system', content: system }],
+  });
+  try {
+    const raw = await session.prompt(user, { signal, responseConstraint: replySchema(true) });
+    return readReply(JSON.parse(raw), payload.pairs.length === TURNS, true);
+  } finally {
+    session.destroy();
+  }
 }

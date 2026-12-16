@@ -166,9 +166,10 @@ time     { listen, speak }
 ### Luyện nói với Rosie
 
 - Bấm **Nói AI** trên thanh dưới, chọn tình huống và trình độ. Mỗi buổi có 5 lượt. Chạm micro, xem lại câu rồi gửi. Có thể nhập tay, nghe lại, dịch, xem gợi ý và luyện lại. Rosie góp ý về câu đã nhận diện, không chấm phát âm.
-- **Hội thoại AI** gửi văn bản qua `POST /api/conversation` trên Vercel. Hàm dùng OIDC theo từng yêu cầu và mẫu JSON cố định. Chỉ dùng `nvidia/nemotron-3.5-lightning-free` trên AI Gateway. Không tự chuyển sang model tính phí. Nhà cung cấp có thể lưu nội dung để cải thiện AI.
+- **AI chung** cần tài khoản Vercel đã xác minh cho AI Gateway. Chạy `node scripts/check-conversation.mjs` trong môi trường có OIDC để kiểm tra 2 lượt với câu mẫu. Chế độ này gửi văn bản qua `POST /api/conversation` trên Vercel. Hàm dùng OIDC theo từng yêu cầu và mẫu JSON cố định. Chỉ dùng `nvidia/nemotron-3.5-lightning-free` trên AI Gateway. Không tự chuyển sang model tính phí. Nhà cung cấp có thể lưu nội dung để cải thiện AI.
 - Giới hạn mỗi câu 400 ký tự và mỗi phản hồi 550 token. Mỗi instance giới hạn 15 yêu cầu/phút/IP và 120 yêu cầu/phút chung. Đây là giới hạn cục bộ, có thể đặt thêm hạn mức tập trung khi mở rộng.
-- **AI cá nhân** chỉ hiện nếu đã cấu hình key Gemini/OpenAI trên máy. Dùng trực tiếp nhà cung cấp như trước. **Theo mẫu** chạy trong trình duyệt, không gọi AI. Nhận diện giọng nói phụ thuộc thiết bị và có thể cần Internet.
+- **AI cá nhân** dùng key đã cấu hình trong Cài đặt hoặc nhập riêng cho buổi luyện. Key nhập trong Nói AI chỉ ở bộ nhớ cho đến khi đóng. Trình duyệt gọi thẳng Gemini hoặc OpenAI.
+- **Trên máy** chỉ hiện nếu trình duyệt đã có sẵn mô hình tương thích Prompt API. Mô hình này góp ý bằng tiếng Anh. **Theo mẫu** chạy trong trình duyệt, không gọi AI. Nhận diện giọng nói phụ thuộc thiết bị và có thể cần Internet.
 - Hội thoại chỉ ở bộ nhớ trong buổi học. Dữ liệu lưu thêm `conversations[date]` đếm số lượt micro và nhập tay. Chỉ câu gửi nguyên văn từ micro được cộng thời gian nói, không cộng điểm CEFR. Không ghi log nội dung ở hàm API.
 - `npm run dev` chạy giao diện, hỗ trợ chế độ mẫu và key cá nhân. Kiểm tra API bằng Vercel Preview hoặc `vercel dev` có OIDC. Chạy `npm test`, `npm run typecheck`, `npm run build` trước khi phát hành.
 
