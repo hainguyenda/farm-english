@@ -3,7 +3,7 @@
 > Tài liệu sống. Cập nhật sau **mỗi phiên bản**. Mọi phiên bản sau kế thừa kiến trúc ở đây.
 > Tiêu chuẩn quan trọng nhất: **người học nghe hiểu và nói được những câu, tình huống mà trước đây họ chưa làm được.**
 
-Cập nhật lần cuối: V2.0 – Learning Foundation (nhánh `v2.0-learning-foundation`, chưa deploy production).
+Nền tảng V2.0 đã lên production. Nhánh `feat/rosie-speaking` bổ sung hội thoại nhiều lượt với Rosie.
 
 ---
 
@@ -29,7 +29,7 @@ Nông trại là **động lực**, lộ trình học là **xương sống**:
 | **V2.0 Foundation** | Mô hình CEFR/skill, kiểm tra đầu vào, lộ trình hằng ngày, SRS, Sổ lỗi, checkpoint, báo cáo, Tiến bộ, nội dung A1 7 ngày + mẫu A2 | **Xong (nhánh riêng)** |
 | V2.1 Listening | Đủ 11 dạng bài nghe (thêm sequencing, true/false, note-taking, gist dài, nghe giọng khác), audio thật (thu sẵn hoặc TTS server), shadowing theo cụm | Chưa làm |
 | V2.2 Speaking | 6 chế độ nói, ghi âm có xin phép, nghe lại và xóa bản ghi, **dịch vụ chấm phát âm thật** (Azure Pronunciation Assessment / SpeechAce …), rubric đầy đủ | Chưa làm |
-| V2.3 AI Conversation | NPC hội thoại nhiều lượt, **backend proxy giữ API key phía server**, giới hạn chi phí, nhật ký an toàn | Chưa làm |
+| V2.3 AI Conversation | NPC hội thoại nhiều lượt, **backend proxy giữ API key phía server**, giới hạn chi phí, nhật ký an toàn | Đã có hội thoại, giới hạn theo từng instance |
 | V2.4 Smart Memory | Tối ưu tham số FSRS theo người học, ôn theo ngữ cảnh, sinh bài từ Sổ lỗi | Chưa làm |
 | V2.5 Assessment | Kiểm tra tuần, kiểm tra cuối level, bài thi lên band (ngưỡng nội bộ: tổng 80, L75, S75, R65, W65), ngân hàng câu hỏi assessmentOnly lớn hơn | Chưa làm |
 | V2.6 World | Vùng đất theo band (A1 Happy Farm → C2 World Explorer), công trình mở theo can-do, NPC theo vùng | Chưa làm |
@@ -155,7 +155,7 @@ time     { listen, speak }
 - Checkpoint cuối buổi, báo cáo ngày, màn hình Tiến bộ:
   - Level, kỹ năng, biểu đồ 7/30/90 ngày, tuần này so với tuần trước.
   - Sổ lỗi, can-do checklist, lịch sử bài kiểm tra.
-- HUD có English Level / Farm Level. Thanh dưới có 5 nút, thêm 📘 Học và 📊 Tiến bộ.
+- HUD có English Level / Farm Level. Thanh dưới có 6 nút, gồm 🎤 Nói AI.
 - Nội dung:
   - A1: 7 ngày (17 bài + 4–5 câu checkpoint mỗi ngày).
   - A2: 2 unit mẫu (Gặp người mới, Sân bay).
@@ -163,10 +163,19 @@ time     { listen, speak }
 - Migration v1 → v2 có backup. Chuẩn bị export đã loại bỏ API key (giữ từ bước 2).
 - Build, typecheck (`tsc` checkJs cho engine / content / lib) và 23 unit test đều qua. Đã chạy e2e Playwright trên iPhone 13.
 
+### Luyện nói với Rosie
+
+- Bấm **Nói AI** trên thanh dưới, chọn tình huống và trình độ. Mỗi buổi có 5 lượt. Chạm micro, xem lại câu rồi gửi. Có thể nhập tay, nghe lại, dịch, xem gợi ý và luyện lại. Rosie góp ý về câu đã nhận diện, không chấm phát âm.
+- **AI chung** cần tài khoản Vercel đã xác minh cho AI Gateway. Chạy `node scripts/check-conversation.mjs` trong môi trường có OIDC để kiểm tra 2 lượt với câu mẫu. Chế độ này gửi văn bản qua `POST /api/conversation` trên Vercel. Hàm dùng OIDC theo từng yêu cầu và mẫu JSON cố định. Chỉ dùng `nvidia/nemotron-3.5-lightning-free` trên AI Gateway. Không tự chuyển sang model tính phí. Nhà cung cấp có thể lưu nội dung để cải thiện AI.
+- Giới hạn mỗi câu 400 ký tự và mỗi phản hồi 550 token. Mỗi instance giới hạn 15 yêu cầu/phút/IP và 120 yêu cầu/phút chung. Đây là giới hạn cục bộ, có thể đặt thêm hạn mức tập trung khi mở rộng.
+- **AI cá nhân** dùng key đã cấu hình trong Cài đặt hoặc nhập riêng cho buổi luyện. Key nhập trong Nói AI chỉ ở bộ nhớ cho đến khi đóng. Trình duyệt gọi thẳng Gemini hoặc OpenAI.
+- **Trên máy** chỉ hiện nếu trình duyệt đã có sẵn mô hình tương thích Prompt API. Mô hình này góp ý bằng tiếng Anh. **Theo mẫu** chạy trong trình duyệt, không gọi AI. Nhận diện giọng nói phụ thuộc thiết bị và có thể cần Internet.
+- Hội thoại chỉ ở bộ nhớ trong buổi học. Dữ liệu lưu thêm `conversations[date]` đếm số lượt micro và nhập tay. Chỉ câu gửi nguyên văn từ micro được cộng thời gian nói, không cộng điểm CEFR. Không ghi log nội dung ở hàm API.
+- `npm run dev` chạy giao diện, hỗ trợ chế độ mẫu và key cá nhân. Kiểm tra API bằng Vercel Preview hoặc `vercel dev` có OIDC. Chạy `npm test`, `npm run typecheck`, `npm run build` trước khi phát hành.
+
 ### Chưa làm (để các phiên bản sau)
 
-- Hội thoại nhiều lượt với NPC AI, giữ API key phía server (V2.3).
-  - Hiện tại khóa AI tùy chọn của bước 2 vẫn nằm ở localStorage của thiết bị và đã được loại khỏi file Export.
+- Hạn mức dùng chung giữa nhiều instance. Khóa AI cá nhân tùy chọn vẫn nằm ở localStorage và đã được loại khỏi file Export.
 - Ghi âm và nghe lại bản ghi của chính mình, chấm phát âm thật (V2.2).
 - Kiểm tra tuần / cuối level / lên band (V2.5). Vùng đất theo band (V2.6).
 - Nội dung A2 đầy đủ và B1+ chuẩn hóa (V2.7). Sau 7 ngày A1, lộ trình quay vòng lại A1 (vòng 2, ưu tiên ôn và điểm yếu); muốn sang A2 thì làm lại kiểm tra đầu vào (bài thi lên band ở V2.5).
@@ -177,7 +186,7 @@ time     { listen, speak }
 
 | Dịch vụ | Khi nào | Ghi chú |
 |---|---|---|
-| Backend proxy cho LLM (Gemini/OpenAI/Claude) | V2.3 | Key nằm trong biến môi trường server, ví dụ Vercel Functions; client không giữ key |
+| Hội thoại AI | Nói AI | Vercel Functions và OIDC của dự án, không cần key cá nhân |
 | Dịch vụ chấm phát âm | V2.2 | Azure Speech Pronunciation Assessment hoặc tương đương; cần xin phép trước khi gửi audio |
 | TTS chất lượng cao / audio thu sẵn | V2.1 | Hiện dùng TTS của trình duyệt |
 

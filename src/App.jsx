@@ -3,6 +3,8 @@ import { LESSONS } from './data/lessons.js';
 import { DECOR } from './data/step2.js';
 import { unitToLegacy, UNITS_BY_BAND, UNIT_BY_ID } from './content/index.js';
 import { buildPlan, rebuildPlan, planProgress, currentUnit, sessionSummary, nextOffset } from './engine/lessonEngine.js';
+import ConversationSheet from './components/ConversationSheet.jsx';
+import { recordConversation } from './engine/analytics.js';
 import { applyAttempt, englishLevel, farmLevel } from './engine/profile.js';
 import { newCard, review } from './engine/srs.js';
 import { applyPlacement } from './engine/placement.js';
@@ -20,7 +22,7 @@ import { Sprite, SPRITES, CROP_SPRITE, STAGE_SPRITE, Sign } from './components/P
 import { Ground, NoticeBoard, SeedStall, Well, Diner, Decor, pos } from './components/Village.jsx';
 import WordCard from './components/WordCard.jsx';
 import VocabSheet from './components/VocabSheet.jsx';
-import { Coin, Drop, Seed, Flame, Basket, Gear } from './components/Icons.jsx';
+import { Coin, Drop, Seed, Flame, Basket, Gear, Mic } from './components/Icons.jsx';
 
 // Vị trí trên bản đồ (đơn vị 100 x 150)
 const PLOT_X = [37, 57, 77];
@@ -601,12 +603,15 @@ export default function App() {
       </div>
 
       {/* Thanh công cụ dưới */}
-      <nav className="pb-safe z-10 grid grid-cols-5 gap-1 whitespace-nowrap border-t-4 border-[#4d2c0f] bg-[#6b4529] px-1.5 pt-2">
-        <button className="btn-blue relative px-0.5 text-[12px]" onClick={() => (plan ? openSession(null) : setModal({ type: 'listen', key: Math.random() }))}>📘 Học{plan && !questComplete && <span className="absolute -right-1 -top-1 h-3 w-3 rounded-full border-2 border-white bg-red-500" />}</button>
-        <button className="btn-cream px-0.5 text-[12px]" onClick={() => walkTo(SPOTS.stall, () => setModal({ type: 'seed', mode: 'shop' }))}>🌱 Hạt</button>
-        <button className="btn-orange px-0.5 text-[12px]" onClick={() => walkTo(SPOTS.diner, () => setModal({ type: 'reflex' }))}>🧺 Bán</button>
-        <button className="btn-cream px-0.5 text-[12px]" onClick={() => setModal({ type: 'vocab' })}>📒 Từ</button>
-        <button className="btn-cream px-0.5 text-[12px]" onClick={() => setModal({ type: 'progress' })}>📊 Tiến bộ</button>
+      <nav className="farm-nav pb-safe z-10 grid grid-cols-6 gap-1 whitespace-nowrap border-t-4 border-[#4d2c0f] bg-[#6b4529] px-1.5 pt-2">
+        <button className="btn-blue relative" onClick={() => (plan ? openSession(null) : setModal({ type: 'listen', key: Math.random() }))}>
+          <span>📘</span>Học{plan && !questComplete && <i className="absolute right-0 -top-1 h-3 w-3 rounded-full border-2 border-white bg-red-500" />}
+        </button>
+        <button className="btn bg-[#176e69] text-white" onClick={() => setModal({ type: 'conversation' })}><Mic s={21} />Nói AI</button>
+        <button className="btn-cream" onClick={() => walkTo(SPOTS.stall, () => setModal({ type: 'seed', mode: 'shop' }))}><span>🌱</span>Hạt</button>
+        <button className="btn-orange" onClick={() => walkTo(SPOTS.diner, () => setModal({ type: 'reflex' }))}><span>🧺</span>Bán</button>
+        <button className="btn-cream" onClick={() => setModal({ type: 'vocab' })}><span>📒</span>Từ</button>
+        <button className="btn-cream" onClick={() => setModal({ type: 'progress' })}><span>📊</span>Tiến bộ</button>
       </nav>
 
       {/* Hiệu ứng bay lên */}
@@ -621,6 +626,11 @@ export default function App() {
       )}
 
       {/* Modals */}
+      {modal?.type === 'conversation' && (
+        <ConversationSheet ai={state.ai} band={eng.band} lang={lang} rate={rate} onRate={setRate}
+          forceTyping={forceTyping} onTurn={(seconds) => setState((s) => recordConversation(s, seconds))}
+          onClose={() => setModal(null)} />
+      )}
       {modal?.type === 'listen' && (
         <ListeningModal
           key={modal.key}

@@ -1,17 +1,20 @@
 // Kết nối AI (Gemini hoặc OpenAI) bằng API key người dùng dán vào Cài đặt.
 // Key chỉ lưu trên máy (localStorage) và gọi thẳng từ trình duyệt tới nhà cung cấp.
 
+import { conversationPrompt, readReply, replySchema } from './conversation.js';
+import { TURNS } from '../content/conversations.js';
+
 export const AI_DEFAULT_MODEL = { gemini: 'gemini-2.5-flash', openai: 'gpt-4.1-mini' };
 
 export const hasAI = (ai) => !!(ai && ai.key && ai.key.trim().length > 10);
 
-async function callJSON(ai, system, user) {
+async function callJSON(ai, system, user, signal = undefined) {
   const provider = ai.provider || 'gemini';
   const model = (ai.model || '').trim() || AI_DEFAULT_MODEL[provider];
   let text;
   if (provider === 'openai') {
     const res = await fetch('https://api.openai.com/v1/chat/completions', {
-      method: 'POST',
+      method: 'POST', signal,
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${ai.key.trim()}` },
       body: JSON.stringify({
         model,
@@ -25,7 +28,7 @@ async function callJSON(ai, system, user) {
     text = data.choices?.[0]?.message?.content;
   } else {
     const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
-      method: 'POST',
+      method: 'POST', signal,
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': ai.key.trim() },
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: system }] },
@@ -113,4 +116,43 @@ export async function defineWord(ai, { word, sentence }) {
   const user = `Explain the word or phrase "${word}" as used in: "${sentence}".
 JSON: { "w": "base form", "ipa": "/IPA (US)/", "pos": "danh từ|động từ|tính từ|trạng từ|cụm động từ|thành ngữ|giới từ|cụm từ", "vi": "nghĩa ngắn trong ngữ cảnh", "ex": "a new simple example sentence", "exVi": "dịch ví dụ" }`;
   return callJSON(ai, system, user);
+}
+
+// Send only the conversation, never the learner's profile or personal key, to the app server.
+export async function askRosie(payload, personalAI, signal) {
+  const last = payload.pairs.length === TURNS;
+  if (personalAI) {
+    const { system, user } = conversationPrompt(payload);
+    return readReply(await callJSON(personalAI, system, user, signal), last);
+  }
+  const response = await fetch('/api/conversation', {
+    method: 'POST', signal, headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  if (response.status === 403) throw new Error('disabled');
+  if (!response.ok) throw new Error(response.status === 429 ? 'busy' : 'unavailable');
+  return readReply(await response.json(), last);
+}
+
+// Only offer the Prompt API when a model is already installed. No implicit downloads.
+const localOptions = {
+  expectedInputs: [{ type: 'text', languages: ['en'] }],
+  expectedOutputs: [{ type: 'text', languages: ['en'] }],
+};
+export async function hasLocalModel() {
+  try { return (await globalThis.LanguageModel?.availability(localOptions)) === 'available'; }
+  catch { return false; }
+}
+
+export async function askLocalRosie(payload, signal) {
+  const { system, user } = conversationPrompt(payload, true);
+  const session = await globalThis.LanguageModel.create({
+    ...localOptions, signal, initialPrompts: [{ role: 'system', content: system }],
+  });
+  try {
+    const raw = await session.prompt(user, { signal, responseConstraint: replySchema(true) });
+    return readReply(JSON.parse(raw), payload.pairs.length === TURNS, true);
+  } finally {
+    session.destroy();
+  }
 }

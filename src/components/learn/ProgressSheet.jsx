@@ -5,7 +5,7 @@ import DailyReport from './DailyReport.jsx';
 import { englishLevel, farmLevel, canDoStatus } from '../../engine/profile.js';
 import { SKILLS, SKILL_VI, SKILL_ICON, BAND_INFO, canDoFor, CORE_SKILLS } from '../../engine/cefr.js';
 import { CONFIDENCE_VI } from '../../engine/skillModel.js';
-import { dailySeries, weekCompare, timeTotals, conversationStats, vocabStats, MIN_N } from '../../engine/analytics.js';
+import { dailySeries, weekCompare, timeTotals, conversationStats, rosieTotals, vocabStats, MIN_N } from '../../engine/analytics.js';
 import { topWeaknesses } from '../../engine/mistakes.js';
 import { todayKey, addDays } from '../../lib/util.js';
 
@@ -46,6 +46,7 @@ export default function ProgressSheet({ state, onPlacement, onClose }) {
   const week = weekCompare(state.attempts, { skill: 'listening' });
   const from7 = addDays(today, -6);
   const t7 = timeTotals(state.time, { from: from7, to: today });
+  const rosie = rosieTotals(state.conversations, from7, today);
   const conv = conversationStats(state.attempts, { from: from7, to: today });
   const voc = vocabStats(state.srs.cards);
   const weak = topWeaknesses(state.mistakes, 5);
@@ -112,11 +113,12 @@ export default function ProgressSheet({ state, onPlacement, onClose }) {
             <li>👂 Nghe đúng ngay lần đầu: <b>{week.cur.enough ? pct(week.cur.rate) : NA}</b>{week.enough && <> · tuần trước <b>{pct(week.prev.rate)}</b> {week.cur.rate >= week.prev.rate ? '📈' : '📉'}</>}</li>
             {week.cur.assistedN > 0 && <li className="text-xs opacity-70">Bài có trợ giúp (nghe chậm, chia câu, xem chữ…): {week.cur.assistedN} bài – tính riêng.</li>}
             <li>⏱️ Thời gian nghe thực tế: <b>{mins(t7.listenSec)}</b> · nói: <b>{t7.speakSec ? mins(t7.speakSec) : 'chưa có'}</b></li>
+            <li>🎤 Trò chuyện với Rosie · <b>{rosie.voice} lượt micro · {rosie.typed} lượt nhập tay</b></li>
             <li>💬 Phản xạ hội thoại bằng giọng nói: <b>{conv.enough ? `${conv.achieved}/${conv.n} đạt (${pct(conv.rate)})` : NA}</b></li>
             <li>🗣️ Cụm từ đã dùng chủ động khi nói: <b>{voc.active}</b> / {voc.total} đang học</li>
             <li>🔁 Thẻ cần ôn hôm nay: <b>{voc.due}</b>{voc.longTerm ? ` · nhớ lâu: ${voc.longTerm}` : ''}</li>
           </ul>
-          <p className="mt-1 text-[11px] opacity-60">Hội thoại nhiều lượt với NPC sẽ có ở V2.3. So sánh tuần chỉ hiện khi mỗi tuần có ≥ {MIN_N} bài cùng bậc.</p>
+          <p className="mt-1 text-[11px] opacity-60">Luyện với Rosie không làm thay đổi điểm CEFR. So sánh tuần chỉ hiện khi mỗi tuần có ≥ {MIN_N} bài cùng bậc.</p>
         </Card>
 
         {/* Lỗi thường gặp */}
