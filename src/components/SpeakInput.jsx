@@ -4,9 +4,11 @@ import { Mic } from './Icons.jsx';
 import { sfx } from '../lib/sfx.js';
 
 // Nút "Nhấn giữ để nói" + chế độ dự phòng nhập tay / tự chấm.
-export default function SpeakInput({ lang, onSubmit, onSelfGrade, forceTyping, placeholder = 'Gõ câu bạn nói...' }) {
+// onSubmit(text, { input: 'voice' | 'typed', speakSec }) – input dùng để phân biệt bằng chứng NÓI thật với gõ phím.
+// allowTyping=false: chỉ dùng micro (bài kiểm tra phần Nói).
+export default function SpeakInput({ lang, onSubmit, onSelfGrade, onStart, forceTyping, allowTyping = true, placeholder = 'Gõ câu bạn nói...' }) {
   const supported = sttSupported();
-  const [typing, setTyping] = useState(forceTyping || !supported);
+  const [typing, setTyping] = useState(allowTyping && (forceTyping || !supported));
   const [rec, setRec] = useState(false);
   const [live, setLive] = useState('');
   const [error, setError] = useState('');
@@ -24,6 +26,7 @@ export default function SpeakInput({ lang, onSubmit, onSelfGrade, forceTyping, p
     setError('');
     setLive('');
     downAt.current = Date.now();
+    onStart?.(downAt.current);
     const recognizer = createRecognizer({
       lang,
       onInterim: setLive,
@@ -31,7 +34,7 @@ export default function SpeakInput({ lang, onSubmit, onSelfGrade, forceTyping, p
       onResult: (t) => {
         setRec(false);
         if (Date.now() - downAt.current < 600 && !t) { setError('Hãy NHẤN GIỮ nút mic trong lúc nói, nói xong mới thả ra.'); return; }
-        if (t) onSubmit(t);
+        if (t) onSubmit(t, { input: 'voice', speakSec: Math.min(180, (Date.now() - downAt.current) / 1000) });
         else setError((prev) => prev || 'Chưa nghe rõ. Thử lại hoặc chuyển sang nhập tay.');
       },
       onEnd: () => setRec(false),
@@ -47,6 +50,9 @@ export default function SpeakInput({ lang, onSubmit, onSelfGrade, forceTyping, p
     const cur = r.current;
     setTimeout(() => cur.stop(), 350);
   };
+
+  if (!supported && !allowTyping)
+    return <p className="rounded-xl bg-amber-100 p-3 text-sm">Trình duyệt này không hỗ trợ nhận diện giọng nói, nên phần này chưa thể đánh giá. Trên iPhone hãy mở bằng Safari và bật Đọc chính tả.</p>;
 
   if (typing)
     return (
@@ -66,7 +72,7 @@ export default function SpeakInput({ lang, onSubmit, onSelfGrade, forceTyping, p
           autoCorrect="off"
         />
         <div className="flex gap-2">
-          <button className="btn-green flex-1" disabled={!text.trim()} onClick={() => { onSubmit(text.trim()); setText(''); }}>Chấm điểm</button>
+          <button className="btn-green flex-1" disabled={!text.trim()} onClick={() => { onSubmit(text.trim(), { input: 'typed', speakSec: 0 }); setText(''); }}>Chấm điểm</button>
           {onSelfGrade && <button className="btn-cream flex-1 text-sm" onClick={onSelfGrade}>Tôi đã nói đúng ✓</button>}
         </div>
         {supported && !forceTyping && <button className="w-full py-2 text-sm underline opacity-70" onClick={() => setTyping(false)}>Quay lại dùng Micro</button>}
@@ -90,7 +96,7 @@ export default function SpeakInput({ lang, onSubmit, onSelfGrade, forceTyping, p
       {live && <p className="min-h-[24px] text-center italic opacity-80">“{live}”</p>}
       {error && <p className="rounded-xl bg-red-100 p-2 text-center text-sm text-red-700">{error}</p>}
       <div className="flex w-full gap-2">
-        <button className="btn-cream flex-1 text-sm" onClick={() => setTyping(true)}>⌨️ Ồn quá? Nhập tay</button>
+        {allowTyping && <button className="btn-cream flex-1 text-sm" onClick={() => setTyping(true)}>⌨️ Ồn quá? Nhập tay</button>}
         {onSelfGrade && <button className="btn-cream flex-1 text-sm" onClick={onSelfGrade}>Tự chấm ✓</button>}
       </div>
     </div>

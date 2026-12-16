@@ -60,6 +60,7 @@ export default function ShadowingModal({ item, crop, lang, rate, onRate, forceTy
       {result && (
         <div className={`pop mt-4 rounded-2xl p-3 text-center ${passed ? 'bg-leaf-300/50' : 'bg-red-100'}`}>
           <div className="text-3xl font-extrabold">{pct}%</div>
+          {!result.self && <p className="text-[11px] opacity-70">Tỷ lệ từ máy nhận ra – không phải điểm phát âm</p>}
           {heard && !result.self && <p className="text-sm italic opacity-75">Bạn nói: “{heard}”</p>}
           <p className="font-bold">{passed ? 'Tuyệt vời! Thu hoạch thành công 🎉' : 'Gần được rồi! Nghe lại từ màu đỏ và thử lần nữa.'}</p>
         </div>

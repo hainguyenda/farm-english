@@ -5,7 +5,7 @@ import { exportJSON, parseImport } from '../lib/storage.js';
 import { speakLines, sttSupported, isStandalone } from '../lib/speech.js';
 import AISection from './AISection.jsx';
 
-export default function SettingsSheet({ state, lesson, dayNumber, generating, onSettings, onAI, onGenerate, onImport, onReset, onClose }) {
+export default function SettingsSheet({ state, lesson, dayNumber, generating, onSettings, onAI, onGenerate, onImport, onReset, onClose, onLearn }) {
   const s = state.settings;
   const file = useRef(null);
   const [msg, setMsg] = useState('');
@@ -54,7 +54,18 @@ export default function SettingsSheet({ state, lesson, dayNumber, generating, on
       </p>
 
       <h3 className="mt-3 font-extrabold">Bài học</h3>
-      <p className="text-sm">Đang học: <b>Ngày {dayNumber}</b> – {lesson.topicVi}{lesson.ai ? ' ✨ (AI tạo)' : ''}. Hoàn thành Daily Quest để mở bài hôm sau.</p>
+      <p className="text-sm">Đang học: <b>Bài {dayNumber}</b> – {lesson.topicVi}{lesson.ai ? ' ✨ (AI tạo)' : ''}. Làm xong Checkpoint cuối buổi để mở chủ đề hôm sau.</p>
+      {onLearn && (
+        <Row label="Tỷ lệ mới / ôn / điểm yếu">
+          <div className="flex rounded-xl bg-[#f1e2c4] p-1">
+            {[[0.5, 0.3, 0.2], [0.7, 0.2, 0.1], [0.3, 0.5, 0.2]].map(([n, r, w]) => {
+              const m = state.learn?.mix || {};
+              const on = m.new === n && m.review === r && m.weak === w;
+              return <button key={n} onClick={() => onLearn({ mix: { new: n, review: r, weak: w } })} className={`min-h-[40px] rounded-xl px-2 text-xs font-bold ${on ? 'bg-white shadow' : 'opacity-60'}`}>{n * 100}/{r * 100}/{w * 100}</button>;
+            })}
+          </div>
+        </Row>
+      )}
 
       <h3 className="mt-4 font-extrabold">Sao lưu dữ liệu</h3>
       <div className="mt-2 flex gap-2">
@@ -67,7 +78,7 @@ export default function SettingsSheet({ state, lesson, dayNumber, generating, on
       <AISection ai={state.ai} generating={generating} onAI={onAI} onGenerate={onGenerate} />
 
       <button className="mt-6 w-full py-3 text-sm font-bold text-red-600 underline" onClick={() => { if (confirm('Xóa toàn bộ tiến độ và chơi lại từ đầu?')) onReset(); }}>Xóa dữ liệu & chơi lại</button>
-      <p className="text-center text-xs opacity-50">Farm English v0.2</p>
+      <p className="text-center text-xs opacity-50">Farm English v2.0 · Learning Foundation</p>
     </Sheet>
   );
 }
