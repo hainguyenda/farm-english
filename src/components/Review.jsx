@@ -12,9 +12,9 @@ function ErrorList(){
   const [show,setShow]=useState('');
   const pending=s.corrections.filter(x=>!x.fixed);
   const old=Object.entries(s.mistakes).filter(([,m])=>m.n>0);
-  function close(x) {
+  function close(x,verified=false) {
     update(prev=>({...prev,corrections:prev.corrections.map(e=>e.id===x.id?{...e,fixed:true}:e),
-      mistakes:recordTags(prev.mistakes,{tags:[x.tag],correct:true,date:todayKey()})}));
+      mistakes:verified?recordTags(prev.mistakes,{tags:[x.tag],correct:true,date:todayKey()}):prev.mistakes}));
     setShow('');
   }
   return <>
@@ -25,6 +25,9 @@ function ErrorList(){
       {x.context && <p lang="en">{x.context}</p>}
       <h3>{x.question}</h3>
       {x.wrong && <p>Lần trước · {x.wrong}</p>}
+      {x.options&&show!==x.id&&<div className="stack">
+        {x.options.map((opt,i)=><button key={i} className="option" lang="en" onClick={()=>opt===x.answer?close(x,true):setShow(x.id)}>{opt}</button>)}
+      </div>}
       {show!==x.id?<button className="secondary" onClick={()=>setShow(x.id)}>Đã thử lại · Xem đáp án</button>:<>
         <div className="notice"><b>{x.answer}</b><p>{x.why}</p></div>
         <div className="actions"><button className="primary" onClick={()=>close(x)}><Check/>Đã hiểu</button>

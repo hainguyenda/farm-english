@@ -40,6 +40,10 @@ export default function Progress(){
       <h2>Lịch sử học</h2>
       {!s.sessions.length && <p>Hoàn thành bài đầu tiên để xem lịch sử tại đây.</p>}
       {s.sessions.slice(-15).reverse().map((x,i)=><p key={i}>{x.date} · {names[x.skill]} · {x.title}</p>)}
+      {s.attempts.length>0&&<details><summary>Lượt luyện từ bản cũ ({s.attempts.length})</summary>
+        {s.attempts.slice(-50).reverse().map((a,i)=><p key={i}>{a.date} · {names[a.skill]||a.skill||'Bài tập'}{a.unitId?' · '+a.unitId:''}{typeof a.correct==='boolean'?(a.correct?' · Đúng':' · Cần ôn'):''}</p>)}
+        {s.attempts.length>50&&<small>Hiển thị 50 lượt gần nhất. Bản sao lưu giữ đủ lịch sử.</small>}
+      </details>}
       <details><summary>Đánh giá và báo cáo đã lưu ({s.tests.length+Object.keys(s.reports).length})</summary>
         {s.tests.slice().reverse().map((x,i)=><p key={i}>{x.date} · {x.label||x.themeVi||x.band||'Kiểm tra'}</p>)}
         {Object.entries(s.reports).map(([d,r])=><p key={d}>{d} · {r.learned?.join(' ')||'Báo cáo cũ'}</p>)}

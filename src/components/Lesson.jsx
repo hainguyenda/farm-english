@@ -86,7 +86,7 @@ export function Writing({unit,report,assessment=false}) {
     finally{setBusy(false);}
   };
   return <>
-    <h3>{task.prompt}</h3><p>Tiêu chí · {task.criteria}</p>
+    <h3 lang={task.promptEn?"en":"vi"}>{task.promptEn||task.prompt}</h3><p>Tiêu chí · {task.criteria}</p>
     <textarea lang="en" aria-label="Bài viết" rows={5} maxLength={1800} placeholder="Write in English…" value={text} disabled={!!review} onChange={e=>setText(e.target.value)}/>
     {!review && <button className="primary" disabled={!/[a-z]{2}/i.test(text)} onClick={submit}>{assessment?'Nộp câu trả lời':'Xem góp ý'}</button>}
     {review && <div className="stack">
@@ -165,6 +165,14 @@ export default function Lesson(){
     <div className="row"><a className="link" href={back}><ArrowLeft/>Lộ trình</a><span className="badge">{unit.band} · {names[skill]}</span></div>
     <div className="stack"><h1 lang="en">{unit.theme}</h1>
       <p>{unit.objectiveVi}</p>
+      <details><summary>Cách luyện {names[skill].toLowerCase()} hiệu quả</summary>
+        <p>{({
+          listening:'Lượt đầu, tập trung vào người nói và tình huống. Lượt hai, bắt từ khóa hoặc con số. Khi mở lời thoại, hãy tìm cụm từ làm bằng chứng cho đáp án.',
+          speaking:'Nghe mẫu, chia theo cụm nghĩa rồi nói đuổi sát nhịp. Khi trả lời tự do, đổi ít nhất một chi tiết theo trải nghiệm của bạn.',
+          reading:'Đọc lướt để tìm ý chính. Đọc lại câu trước và sau từ mới, đoán nghĩa rồi kiểm tra bằng chi tiết trong bài.',
+          writing:'Xác định người nhận và mục đích. Viết ý chính trước, thêm ví dụ hoặc lời đề nghị rồi kiểm tra thì, giới từ và giọng điệu.'
+        })[skill]}</p>
+      </details>
       <progress aria-label="Tiến trình bài" value={n} max={steps.length}/>
     </div>
     {step?<section className="panel pad stack" key={n}>

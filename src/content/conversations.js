@@ -1,8 +1,8 @@
-// Mỗi cảnh có 5 câu hỏi và 1 lời kết. Chế độ AI chỉ dùng câu mở đầu.
+// Mỗi kịch bản có 5 câu hỏi và 1 lời kết. Chế độ AI chỉ dùng câu mở đầu.
 export const SCENES = [
   {
-    id: 'cafe', icon: '☕', title: 'Gọi món ở quán', goal: 'Gọi đồ uống, chọn cỡ và thanh toán.',
-    role: 'You run the village cafe. Help the customer order a drink, customize it and pay.',
+    id: 'cafe', title: 'Gọi món ở quán', goal: 'Gọi đồ uống, chọn cỡ và thanh toán.',
+    role: 'You run a cafe. Help the customer order a drink, customize it and pay.',
     lines: [
       ['Welcome to my café! What would you like to drink?', 'Chào mừng đến quán! Bạn muốn uống gì?', "I'd like an iced coffee, please."],
       ['What size would you like?', 'Bạn muốn cỡ nào?', 'A small one, please.'],
@@ -13,7 +13,7 @@ export const SCENES = [
     ],
   },
   {
-    id: 'market', icon: '🥕', title: 'Đi chợ nông sản', goal: 'Hỏi giá và mua rau củ cho bữa tối.',
+    id: 'market', title: 'Đi chợ nông sản', goal: 'Hỏi giá và mua rau củ cho bữa tối.',
     role: 'You sell vegetables at a farmers’ market. Discuss produce, quantities and prices with a shopper.',
     lines: [
       ['Good morning! What vegetables are you looking for?', 'Chào buổi sáng! Bạn đang tìm loại rau củ nào?', 'Do you have any carrots?'],
@@ -25,7 +25,7 @@ export const SCENES = [
     ],
   },
   {
-    id: 'weekend', icon: '🌻', title: 'Hẹn đi chơi', goal: 'Rủ bạn đi chơi và hẹn giờ gặp.',
+    id: 'weekend', title: 'Hẹn đi chơi', goal: 'Rủ bạn đi chơi và hẹn giờ gặp.',
     role: 'You are a friend making weekend plans. Agree on an activity, a place and a time together.',
     lines: [
       ['Are you free this weekend?', 'Cuối tuần này bạn có rảnh không?', "I'm free on Sunday afternoon."],
@@ -37,10 +37,10 @@ export const SCENES = [
     ],
   },
   {
-    id: 'chat', icon: '💬', title: 'Trò chuyện tự do', goal: 'Kể về một ngày hoặc chọn chủ đề riêng.',
+    id: 'chat', title: 'Trò chuyện tự do', goal: 'Kể về một ngày hoặc chọn chủ đề riêng.',
     role: 'Chat as a friendly neighbour. Let the learner pick any everyday topic. Follow their lead and answer their questions.',
     lines: [
-      ['Hi, I’m Rosie! How’s your day going?', 'Chào bạn, mình là Rosie! Hôm nay bạn thế nào?', "Pretty good! I just got home."],
+      ['Hi! What would you like to talk about?', 'Chào bạn! Bạn muốn trò chuyện về điều gì?', "Let’s talk about my day."],
       ['What did you do this morning?', 'Sáng nay bạn đã làm gì?', 'I went for a run before work.'],
       ['What was the best part of your day?', 'Điều tuyệt nhất trong ngày của bạn là gì?', 'I had lunch with a friend.'],
       ['What are your plans for tonight?', 'Tối nay bạn có kế hoạch gì?', "I'm going to watch a movie."],
@@ -50,9 +50,16 @@ export const SCENES = [
   },
 ];
 
+export const guided = SCENES.slice();
+SCENES.push(
+  {id:'interview',title:'Phỏng vấn',goal:'Kể kinh nghiệm và xử lý câu hỏi khó.',role:'You are a hiring manager interviewing a candidate.',lines:[['Welcome! What kind of role are you looking for?']]},
+  {id:'meeting',title:'Họp dự án',goal:'Đề xuất giải pháp khi dự án trễ hạn.',role:'You are a teammate discussing delays to a project.',lines:[['Our project is behind schedule. What happened?']]},
+  {id:'travel',title:'Đổi chuyến bay',goal:'Thay đổi lịch bay và hỏi phí.',role:'You are an airline agent helping change a ticket.',lines:[['Hello! Where are you flying to?']]},
+  {id:'hotel',title:'Ở khách sạn',goal:'Nêu vấn đề và thương lượng cách giải quyết.',role:'You work at a hotel reception desk.',lines:[['Good evening! Is everything all right with your room?']]}
+);
 export const TURNS = 5;
-export const MAX_ANSWER = 400;
-export const LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+export const MAX_ANSWER = 500;
+export const LEVELS = ['A0', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 
 export function scriptedLine(scene, index) {
   const [reply, vi, hint = ''] = scene.lines[index];

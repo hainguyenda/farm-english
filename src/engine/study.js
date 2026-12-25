@@ -42,7 +42,7 @@ export function writingReview(text) {
   ];
   for(const [pattern,right,why] of checks) {
     const hit=text.match(pattern);
-    if(hit)issues.push({tag:'collocation',said:hit[0],right:hit[0].replace(pattern,right),why});
+    if(hit)issues.push({tag:'collocation',corrected:text.replace(pattern,right),said:hit[0],right:hit[0].replace(pattern,right),why});
   }
   return {issues,rewrite:issues.reduce((out,x)=>out.replace(x.said,x.right),text)};
 }

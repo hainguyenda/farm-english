@@ -2,7 +2,8 @@ import { UNITS } from './index.js';
 import { shuffleChoice } from '../lib/util.js';
 
 // A choice stores the correct option first in source only. Display order is deterministic.
-const question = ([q, answer, b, c, why], seed) => {
+const question = (fields, seed) => {
+  const [q, answer, b, c, why]=fields;
   const { options, answer: index } = shuffleChoice([answer,b,c],0,seed);
   return { q, options, answer:index, why };
 };
@@ -152,11 +153,21 @@ row('C2','mediation','Reconciling rival accounts','Tổng hợp hai cách diễn
 const bridgeGrammar = [
   ['I usually ___ the bus.','take','takes','taking','Diễn tả thói quen với I dùng động từ nguyên mẫu.'],
   ['How long have you ___ here?','worked','working','work','Have + quá khứ phân từ chỉ thời gian kéo dài đến hiện tại.'],
-  ['Can we move the call ___ Friday?','to','for at','by on','Move a meeting to + thời điểm mới.'],
+  ['Can we move the call ___ Friday?','to','at','into','Move a meeting to + thời điểm mới.'],
   ['Could I try this jacket ___?','on','up','out of','Try on nghĩa là mặc thử.'],
   ['Could you ask him ___ back?','to call','calls','calling','Ask someone to do something diễn tả yêu cầu.'],
   ['I enjoy ___ on weekends.','hiking','hike','to hike','Sau enjoy dùng dạng -ing.'],
   ['Would you mind ___ me?','helping','to help','helped','Would you mind đi với -ing.'],
+];
+
+const bridgeGoals = [
+  'Nêu trình tự các hoạt động buổi sáng và gọi đồ uống theo sở thích.',
+  'Làm quen với đồng nghiệp và hỏi thăm khối lượng công việc.',
+  'Báo lịch bận và đề xuất dời giờ họp.',
+  'Hỏi giá, thử đồ và yêu cầu đổi món.',
+  'Nhận lời nhắn và xác nhận đã nhận tệp qua email.',
+  'Rủ bạn đi chơi và thống nhất lịch cuối tuần.',
+  'Mô tả một vấn đề và nhờ hỗ trợ một cách lịch sự.',
 ];
 
 function adapt(u) {
@@ -171,7 +182,7 @@ function adapt(u) {
   const listen=select('listen_choose');
   const g=select('grammar_choose')[0];
   const band = u.band==='B1' ? 'A2' : u.band;
-  return {...u, band, min:5, objectiveVi:u.band==='B1' ? u.diary.prompt.replace(/^Viết /,'Dùng tiếng Anh để viết ') : u.objectiveVi,
+  return {...u, band, min:5, objectiveVi:u.band==='B1' ? bridgeGoals[u.day-21] : u.objectiveVi,
     phrases:u.phrases.map(p=>({...p,band})),
     grammar:g?pack(g,'g'):question(bridgeGrammar[u.day-21],u.id),
     listening:listen.map((i,k)=>({...pack(i,k),text:i.transcript})), audio:listen[0].transcript,

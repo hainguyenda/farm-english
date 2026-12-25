@@ -27,7 +27,7 @@ export default function App() {
   const [route, setRoute] = useState(path);
   const [error, setError] = useState(false);
   const [today, setToday] = useState(todayKey);
-  const [server, setServer] = useState(false);
+  const [server, setServer] = useState(null);
   const main = useRef(null);
   const [page, ...args] = route.split('/');
   const Page = Object.hasOwn(routes,page) ? routes[page] : Home;
@@ -41,7 +41,7 @@ export default function App() {
     return () => { window.removeEventListener('hashchange',change); window.removeEventListener('focus',tick); clearInterval(timer); };
   }, []);
   useEffect(() => {
-    fetch('/api/status', { cache:'no-store' }).then(r => r.ok && r.json()).then(x => setServer(!!x?.localCoach)).catch(() => setServer(false));
+    fetch('/api/status', { cache:'no-store', signal:AbortSignal.timeout(8000) }).then(r => r.ok && r.json()).then(x => setServer(!!x?.localCoach)).catch(() => setServer(false));
   }, [route]);
   const immersive = ['lesson','assess','coach'].includes(page);
   return <Studio.Provider value={{s,update,args,today,server}}>
@@ -110,7 +110,7 @@ function Home() {
     <div className="extras">
       <a className="coachCard" href="#coach">
         <div className="wave" aria-hidden="true">{[9,23,35,17,53,84,31,68,28,37,85,114,54,80,40,17,39,24,13].map((h,i)=><i key={i} style={{height:h}}/>)}</div>
-        <span className="badge"><AudioLines size={16}/> AI Conversation</span>
+        <span className="badge"><AudioLines size={16}/> {server?"AI Conversation":"Phòng luyện nói"}</span>
         <h2>Trò chuyện tiếng Anh</h2>
         <p>{server?'Luyện nói với gia sư AI và nhận góp ý.':'Chọn tình huống và cách luyện phù hợp.'}</p>
         <span className="start"><CirclePlay size={19}/> Vào phòng nói</span>

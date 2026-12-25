@@ -3,6 +3,10 @@ import {Mic, Square, Volume2, Send, Keyboard} from 'lucide-react';
 import {canRecord,capture,playVoice} from '../lib/voice.js';
 import {useStudio} from '../studio.js';
 
+// Only one player (lesson, phrase, review or coach) may own output.
+let stopOutput=null;
+let recording=null;
+
 export function usePlayer(initial) {
   const {s,server}=useStudio();
   const [rate,setRate]=useState(initial || s.settings.rate);
@@ -12,6 +16,7 @@ export function usePlayer(initial) {
   const stop=useCallback(()=>{
     active.current?.abort();
     active.current=null;
+    if(stopOutput===stop)stopOutput=null;
     setPlaying(false);
   },[]);
   useEffect(()=>{
@@ -20,7 +25,8 @@ export function usePlayer(initial) {
     return ()=>{document.removeEventListener('visibilitychange',hide);stop();};
   },[stop]);
   const play=async(text, speed=rate)=>{
-    stop();setError('');
+    if(recording)return false;
+    stopOutput?.();stopOutput=stop;setError('');
     const controller=new AbortController();
     active.current=controller;
     setPlaying(true);
@@ -67,6 +73,7 @@ export function VoiceInput({player,onSend,disabled=false,auto=false,onlyVoice=fa
       const x=session.current;
       if(!x)return;
       session.current=null;
+      if(recording===x)recording=null;
       clearTimeout(x.timer);clearTimeout(x.guard);x.controller.abort();
       activeRef.current(false);
     }
@@ -81,37 +88,45 @@ export function VoiceInput({player,onSend,disabled=false,auto=false,onlyVoice=fa
     x.rec.stop();
     x.guard=setTimeout(()=>{
       if(x!==session.current)return;
-      session.current=null;x.controller.abort();setError('Chưa nhận diện được. Hãy thử lại.');
+      session.current=null;recording=null;x.controller.abort();setError('Chưa nhận diện được. Hãy thử lại.');
       setStatus('');activeRef.current(false);
     },22000);
   }
   async function toggle(){
     if(session.current){stop(session.current);return;}
-    player.stop();setError('');
+    stopOutput?.();setError('');
     const x={controller:new AbortController()};
-    session.current=x;activeRef.current(true);setStatus('Đang mở micro…');
+    recording=x;session.current=x;activeRef.current(true);setStatus('Đang mở micro…');
     try {
       x.rec=await capture(server,s.settings.accent,x.controller.signal,text=>{if(session.current===x)setDraft(text);},
         ()=>{if(session.current===x)setStatus('Đang nhận diện…');});
+      if(session.current!==x){x.rec.result.catch(()=>{});return;}
       x.start=Date.now();setStatus('Đang nghe…');setSeconds(0);
       x.timer=setTimeout(()=>stop(x),55000);
       const text=await x.rec.result;
       if(session.current!==x)return;
       const duration=Math.max(0.1,((x.end || Date.now())-x.start)/1000);
-      setDraft(text);setSeconds(duration);
+      recording=null;setDraft(text);setSeconds(duration);
       if(auto && text.length<=500)onSend(text,duration);
     } catch(e){
       if(session.current===x)setError(e.name==='NotAllowedError'?'Hãy cho phép dùng micro trong trình duyệt, hoặc chuyển sang gõ.':
         e.name==='NotFoundError'?'Không tìm thấy micro. Bạn có thể nhập tay.':e.message);
     } finally {
       clearTimeout(x.timer);clearTimeout(x.guard);
-      if(session.current===x){session.current=null;setStatus('');activeRef.current(false);}
+      if(session.current===x){session.current=null;recording=null;setStatus('');activeRef.current(false);}
     }
   }
   const valid=draft.trim() && draft.length<=500 && !status && !disabled && (!onlyVoice||seconds);
   return <div className="stack inputBlock">
     {children}
+    {mode==='mic' && <small>{server?'Giọng nói được gửi đến máy Preview để nhận dạng.':'Dịch vụ trình duyệt có thể nhận âm thanh để chuyển thành chữ.'} Ứng dụng không lưu bản thu.</small>}
     {error && <p role="alert" className="alert">{error}</p>}
+    {status && status!=='Đang nghe…' && <button className="link" onClick={()=>{
+      const x=session.current;
+      if(!x)return;
+      session.current=null;recording=null;clearTimeout(x.guard);clearTimeout(x.timer);
+      x.controller.abort();setStatus('');activeRef.current(false);
+    }}>Hủy nhận dạng</button>}
     {!supported && <small>Trình duyệt này chưa hỗ trợ thu giọng nói.{onlyVoice?' Có thể bỏ qua phần này.':' Hãy gõ câu trả lời.'}</small>}
     {mode==='mic' && <div className="actions">
       <button type="button" className={'primary '+(status?'record':'')} disabled={disabled||player.playing||!!status && status!=='Đang nghe…'} onClick={toggle}>
