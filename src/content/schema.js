@@ -1,5 +1,5 @@
 // Content schema: mọi bài tập đều được chuẩn hóa về cùng một metadata,
-// để có thể thêm hàng nghìn bài mà không sửa logic gameplay.
+// để có thể thêm hàng nghìn bài mà không sửa logic học tập.
 //
 // Item metadata (bắt buộc): id, skill, cefrLevel, difficulty (0..59), topic, learningObjective,
 // canDoId, exerciseType, prompt, audio, transcript, acceptedAnswers, rubric, vocabulary,

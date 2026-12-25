@@ -10,11 +10,11 @@ import { todayKey, uid, dayDiff } from '../lib/util.js';
 export const DURATIONS = { quick: 10, standard: 30, intensive: 60 };
 export const DURATION_VI = { quick: 'Nhanh · 10 phút', standard: 'Tiêu chuẩn · 30 phút', intensive: 'Chuyên sâu · 60 phút' };
 export const BLOCKS = [
-  { key: 'listening', vi: 'Nghe', icon: '💧', place: 'Giếng nước', skills: ['listening'] },
-  { key: 'speaking', vi: 'Nói', icon: '🗣️', place: 'Ruộng & Quán Rosie', skills: ['speaking'] },
-  { key: 'reading', vi: 'Đọc', icon: '📰', place: 'Bảng tin', skills: ['reading'] },
-  { key: 'writing', vi: 'Viết', icon: '📔', place: 'Nhật ký', skills: ['writing'] },
-  { key: 'vocab', vi: 'Từ & Ngữ pháp', icon: '🌱', place: 'Shop hạt giống', skills: ['vocabulary', 'grammar'] },
+  { key: 'listening', vi: 'Nghe', skills: ['listening'] },
+  { key: 'speaking', vi: 'Nói', skills: ['speaking'] },
+  { key: 'reading', vi: 'Đọc', skills: ['reading'] },
+  { key: 'writing', vi: 'Viết', skills: ['writing'] },
+  { key: 'vocab', vi: 'Từ & Ngữ pháp', skills: ['vocabulary', 'grammar'] },
 ];
 export const KIND_VI = { new: 'Mới', review: 'Ôn tập', weak: 'Khắc phục', learn: 'Cụm từ mới', card: 'Ôn thẻ', stretch: 'Thử thách' };
 const CARD_SEC = 20;

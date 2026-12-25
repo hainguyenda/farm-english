@@ -1,4 +1,4 @@
-// User Learning Profile: tách biệt Farm Level · English Level · Skill Level.
+// Hồ sơ học tập
 // Mọi thay đổi năng lực đều đi qua applyAttempt() – ghi lại từng lần làm bài để có thể tính lại & truy vết.
 import { SKILLS, CORE_SKILLS, OVERALL_WEIGHTS, bandOf, bandStart, subLabel, clamp, CAN_DO_BY_ID, ceilingIndex } from './cefr.js';
 import { newSkill, updateSkill, skillStatus } from './skillModel.js';
@@ -31,15 +31,6 @@ export function defaultLearn() {
     itemStats: {},
     lastAdvance: null,
   };
-}
-
-// ---------- Farm Level (chỉ từ hoạt động chơi game, không ảnh hưởng English Level) ----------
-export function farmLevel(exp = 0) {
-  let level = 1;
-  let need = 60;
-  let rest = Math.max(0, exp);
-  while (rest >= need) { rest -= need; level += 1; need = 60 + level * 25; }
-  return { level, into: rest, need };
 }
 
 // ---------- English Level ----------

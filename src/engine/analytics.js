@@ -93,7 +93,7 @@ export function recordConversation(state, seconds, date = todayKey()) {
   return { ...state, conversations, time: { ...state.time, speak } };
 }
 
-export function rosieTotals(conversations, from, to) {
+export function conversationTotals(conversations, from, to) {
   const totals = { voice: 0, typed: 0 };
   for (const [date, day] of Object.entries(conversations)) {
     if (inRange(date, from, to)) {
