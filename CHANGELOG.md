@@ -12,3 +12,9 @@
 - Bỏ toàn bộ điều hướng, tài nguyên và logic trò chơi. Thay bằng trang Hôm nay, mục tiêu theo bài, bốn kỹ năng, phòng nói, thẻ ôn và tiến bộ. Cho phép phóng to trang.
 - Tách bản lưu 3.0 khỏi khóa cũ. Nhập tệp v1, v2, PR #1 hoặc v3 vào bản nháp, chỉ thay dữ liệu khi xác nhận. Tạo điểm khôi phục. Giữ lịch FSRS đã có, bổ sung từ cũ, giữ lịch sử, cài đặt và thống kê học. Không chuyển API key.
 - 26 kiểm thử cho bộ học và dữ liệu. Các trang luyện tập và bộ kiểm thử hội thoại chuyển sang C và D.
+
+## C · Bài học theo kỹ năng
+
+- 29 chủ đề, mỗi chủ đề có bốn hướng luyện và ngữ pháp. A0 (trước A1) có 3, A1 có 7, A2 có 9, B1 có 3, B2 có 3, C1 có 2, C2 có 2. Hai bậc cao là chuyên đề mẫu. Giữ mã nội bộ cũ của 7 bài chuyển tiếp, hiển thị đúng A2.
+- Tách số lần làm, số câu đúng độc lập, giọng nói, nhập tay, lượt có hỗ trợ. Không tăng bậc theo số lần bấm. Khảo sát 12 câu tùy chọn chỉ gợi ý A0–B1, có thể bỏ qua từng kỹ năng. Nói và viết dùng mẫu cấu trúc giới hạn.
+- Bổ sung nghe trước khi xem lời, suy luận và giải nghĩa, nói đuổi và trả lời mở, viết và viết lại, xem lại lỗi và ôn thẻ theo lịch.

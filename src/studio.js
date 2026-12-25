@@ -1,14 +1,14 @@
 import { createContext, useContext } from 'react';
 import { CORE_SKILLS, SKILL_VI } from './engine/cefr.js';
 import { todayKey } from './lib/util.js';
-import { UNITS } from './content/index.js';
+import { course } from './content/course.js';
 import { isDue } from './engine/srs.js';
 
 export const Studio = createContext(null);
 export const useStudio = () => useContext(Studio);
 export const SKILLS = CORE_SKILLS;
 export const names = SKILL_VI;
-export const catalog = UNITS;
+export const catalog = course;
 export const forBand = band => catalog.filter(u => u.band === band);
 export const due = s => Object.values(s.srs.cards).filter(c => c.state === 'new' || isDue(c));
 export const taskId = (u,k) => u.id + '/' + k;
