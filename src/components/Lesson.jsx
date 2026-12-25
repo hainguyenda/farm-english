@@ -1,7 +1,7 @@
 import {useEffect,useRef,useState} from 'react';
 import {ArrowLeft, ArrowRight, BookmarkPlus, Check, Volume2} from 'lucide-react';
 import {useStudio,names,catalog,SKILLS,nextTask} from '../studio.js';
-import {finishLesson,savePhrase,recordProblem,writingReview} from '../engine/study.js';
+import {finishLesson,savePhrase,recordProblem,writingReview,checkedFeedback} from '../engine/study.js';
 import {compareSpeech} from '../lib/score.js';
 import {usePlayer,Listen,VoiceInput} from './Audio.jsx';
 import {request} from '../lib/ai.js';
@@ -81,7 +81,7 @@ export function Writing({unit,report,assessment=false}) {
   const improve=async()=>{
     setBusy(true);
     controller.current=new AbortController();
-    try {setAI(await request('help',{task:'writing',level:unit.band,question:task.prompt,text},controller.current.signal,95000));}
+    try {setAI(checkedFeedback(text,await request('help',{task:'writing',level:unit.band,question:task.prompt,text},controller.current.signal,95000)));}
     catch(e){if(!controller.current.signal.aborted)setAI({error:e.message});}
     finally{setBusy(false);}
   };

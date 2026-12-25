@@ -41,7 +41,13 @@ export default function App() {
     return () => { window.removeEventListener('hashchange',change); window.removeEventListener('focus',tick); clearInterval(timer); };
   }, []);
   useEffect(() => {
-    fetch('/api/status', { cache:'no-store', signal:AbortSignal.timeout(8000) }).then(r => r.ok && r.json()).then(x => setServer(!!x?.localCoach)).catch(() => setServer(false));
+    const controller=new AbortController();
+    let active=true;
+    const timer=setTimeout(()=>controller.abort(),8000);
+    fetch('/api/status', { cache:'no-store',signal:controller.signal })
+      .then(r => r.ok && r.json()).then(x => {if(active)setServer(!!x?.localCoach);})
+      .catch(() => {if(active)setServer(false);}).finally(()=>clearTimeout(timer));
+    return ()=>{active=false;clearTimeout(timer);controller.abort();};
   }, [route]);
   const immersive = ['lesson','assess','coach'].includes(page);
   return <Studio.Provider value={{s,update,args,today,server}}>

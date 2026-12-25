@@ -26,3 +26,38 @@
 - Sau từng lượt hoặc cuối buổi có ôn lỗi và luyện lại. Góp ý cuối buổi kiểm tra quy tắc cho mọi câu, tự gọi AI cho câu cuối và cho phép chọn từng câu trước để nhận góp ý sâu.
 - 4 kịch bản riêng, 5 lượt mỗi bài. Bản tĩnh kiểm tra mô hình có sẵn trong trình duyệt, không tự cài thêm. Không lén đổi từ AI sang kịch bản khi lỗi.
 - Micro bật theo thao tác, khóa khi phát tiếng, tắt khi rời trang. Có nghe lại, tốc độ, tắt tiếng, nhập tay, hủy, thử gửi lại. Không tính điểm phát âm. Chỉ lưu tổng lượt và thời lượng nói.
+
+## E · Kiểm thử và Preview
+
+| Mốc | Thay đổi để duyệt | Trạng thái |
+| --- | --- | --- |
+| A | Nguồn gốc main, PR #1 và kiến trúc | Đã đối chiếu |
+| B | Bỏ trò chơi, giao diện học và dữ liệu | Đã kiểm tra chuyển đổi và khôi phục |
+| C | Bài học, khảo sát, ôn tập và tiến bộ | Đã chạy trọn một chủ đề A1 theo cả bốn kỹ năng |
+| D | Gia sư nói và kịch bản | Đã chạy 5 lượt với âm thanh đầu vào tổng hợp |
+| E | Bản xem trước cá nhân, hướng dẫn và kiểm thử | Chờ duyệt trước khi cân nhắc phát hành |
+
+[Hướng dẫn cho người học](GUIDE.md) · [Máy chủ và nguồn mô hình](server/README.md)
+
+### Nội dung có thể mở từ Lộ trình
+
+| Bậc luyện | Số chủ đề | Ví dụ |
+| --- | ---: | --- |
+| A0 | 3 | Chào hỏi, mua vé, vị trí đồ vật |
+| A1 | 7 | Gọi món, hỏi đường, kể chuyện hôm qua |
+| A2 | 9 | Làm quen, sân bay, cuộc gọi, lịch hẹn |
+| B1 | 3 | Phỏng vấn, lỡ chuyến, dời buổi họp |
+| B2 | 3 | Đề xuất, bồi hoàn, góp ý công việc |
+| C1 | 2 | Đánh giá bằng chứng và đàm phán |
+| C2 | 2 | Hàm ý mỉa mai, hòa giải lập luận trái ngược |
+
+Tổng cộng 29 chủ đề. Mỗi chủ đề có 4 đường luyện, dùng chung bối cảnh và phần ngữ pháp, không tính thành 116 chủ đề khác nhau. Có 72 câu hỏi nghe, 58 câu hỏi đọc, 29 câu nói đuổi, 47 câu nói mở, 29 đề viết, 29 mục ngữ pháp và 108 mục cụm từ theo bài. Số mục có thể bao gồm từ lặp ở nhiều ngữ cảnh. Phân bậc là định hướng biên soạn, chưa được thẩm định độc lập. C1 và C2 cần mở rộng trước khi có thể gọi là chương trình đầy đủ.
+
+### Kết quả kiểm tra
+
+- Bản build Vite, ESLint, TypeScript cho các tệp JS thuộc jsconfig, 51 kiểm thử Vitest. Mã JavaScript tải đầu khoảng 113 kB sau gzip, tách các màn hình bằng import động. Trọng số mô hình nằm ngoài mã nguồn và gói trình duyệt.
+- Lấy các hàm hồ sơ, ôn thẻ và báo cáo từ main ở baa0533, tạo bản lưu có 4 lượt kỹ năng, nhập v3, xuất và nhập lại. Đối chiếu hồ sơ, lịch sử, thẻ, sổ lỗi, bài kiểm tra, kế hoạch, thời gian, báo cáo và loại trường khóa thử. Kiểm tra riêng dữ liệu cũ trong trình duyệt, chọn tệp, hủy và hoàn tác. Chưa sử dụng tiến độ riêng của người học.
+- Đã thử trên Chromium với chiều rộng 320, 390 và 1.280 px. Kiểm tràn ngang, thao tác Tab và Enter, quét axe các trang chính ở 390 và 1.280 px. Không khẳng định phù hợp toàn bộ WCAG. Chưa kiểm bằng trình đọc màn hình, iPhone, Android hoặc micro vật lý.
+- Ca thoại từ trang chủ dùng nguồn âm thanh nói tổng hợp thay micro phần cứng. MediaRecorder, nhận dạng Whisper, đối thoại Qwen, tạo giọng Piper và sự kiện phát hết âm thanh đều chạy thật. Trong một phiên, lượt 1 nêu London, lượt 2 nói về người chị/em gái, lượt 5 hỏi lại cả hai. Gia sư trả lời “You're visiting London with your sister.” Thời gian chờ riêng model ở 5 lượt là 6,6 / 8,6 / 8,8 / 9,9 / 13,2 giây. Tốc độ thay đổi theo tải và độ dài ngữ cảnh.
+- Lỗi quan sát được trong khi thử gồm nghe nhầm Tokyo thành Tokolo, nhầm đại từ và đổi mốc thời gian khi đề xuất viết lại. Đã thêm chỉ dẫn về vai người nói, tách câu cần sửa khỏi câu hỏi và kiểm tra một số mốc thời gian, con số, lỗi ngữ pháp còn sót. Giữ câu gốc hoặc gợi ý theo quy tắc khi phát hiện xung đột. Vẫn có thể sai, đặc biệt với nghĩa hàm ẩn.
+- Khi mở đồng thời hai luồng nhận dạng, dịch vụ có thể báo bận 429. Preview dành cho một người, cần đánh giá đồng thời và phương án vận hành trước khi dùng công khai. Không bật cổng AI, tạo khóa hoặc mua dịch vụ. Site chính và PR #1 giữ nguyên.

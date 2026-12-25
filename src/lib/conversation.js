@@ -1,4 +1,5 @@
 import { LEVELS, MAX_ANSWER, SCENES } from '../content/conversations.js';
+import {checkedFeedback} from '../engine/study.js';
 import {request,onDevice} from './ai.js';
 
 const validText = (s, max) => typeof s === 'string' && !!s.trim() && s.length <= max;
@@ -28,7 +29,11 @@ export async function askCoach(input,mode,signal){
 
 export async function tutor(mode,task,level,line,signal){
   const data={task,level,question:line.question,text:line.answer||''};
-  if(mode==='server')return request('help',data,signal);
+  if(mode==='server'){
+    if(task==='feedback')data.question='';
+    const response=await request('help',data,signal);
+    return task==='feedback'?checkedFeedback(line.answer,response):response;
+  }
   if(mode!=='device')throw new Error('Chỉ hỗ trợ gợi ý có sẵn.');
   const system=task==='hint'?'Give just one short sample English answer.':
     'Rewrite the answer naturally in English. Explain one improvement or strength. Ignore punctuation. No pronunciation claims. Return just JSON {"natural":"...","tip":"..."}.';
@@ -36,7 +41,7 @@ export async function tutor(mode,task,level,line,signal){
   if(task==='hint')return {text};
   try {
     const {tip,natural}=JSON.parse(text);
-    if(tip&&natural)return {tip,natural};
+    if(tip&&natural)return checkedFeedback(line.answer,{tip,natural});
   } catch { /* surface an actionable error below */ }
   throw new Error('Chưa đọc được góp ý. Hãy thử lại.');
 }

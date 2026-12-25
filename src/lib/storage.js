@@ -58,12 +58,23 @@ export function parseImport(text) {
   const s = JSON.parse(text, (key, value) => ['__proto__','prototype','constructor','key','apiKey','token','secret'].includes(key) ? undefined : value);
   const legacy = Array.isArray(s?.plots) && typeof s.gold === 'number';
   const study = [2,3].includes(s?.version) && record(s.profile) && Array.isArray(s.attempts);
-  const objects = ['history','profile','learn','srs','mistakes','conversations','track','days','settings','assessment','time'];
+  const objects = ['history','profile','learn','srs','mistakes','conversations','track','days','settings','assessment','time','reports','aiLessons'];
+  const textField = v => v==null || typeof v==='string';
+  const texts = a => a==null || (Array.isArray(a) && a.every(x=>typeof x==='string'));
   if ((!legacy && !study) || objects.some(k => s[k] != null && !record(s[k]))
     || ['vocab','attempts','sessions','tests','corrections'].some(k => s[k] != null && (!Array.isArray(s[k]) || !s[k].every(record)))
     || (s.srs?.cards != null && !record(s.srs.cards))
     || Object.values(s.srs?.cards || {}).some(c => !record(c) || typeof c.en !== 'string' || typeof c.vi !== 'string')
     || Object.values(s.days || {}).some(day => !Array.isArray(day) || !day.every(k => typeof k === 'string'))
+    || Object.values(s.reports || {}).some(r => !record(r)||!texts(r.learned))
+    || Object.values(s.mistakes || {}).some(m=>!record(m)||(m.ex!=null && (!Array.isArray(m.ex)||m.ex.some(e=>!record(e)||!textField(e.wrong)||!textField(e.right)))))
+    || Object.values(s.conversations || {}).some(d=>!record(d)||!Number.isFinite(d.voice)||!Number.isFinite(d.typed))
+    || Object.values(s.assessment || {}).some(r=>!record(r)||!LEVELS.includes(r.band))
+    || s.corrections?.some(r=>!texts(r.options)||![r.id,r.tag,r.question,r.context,r.answer,r.wrong,r.why,r.date].every(textField))
+    || s.attempts?.some(r=>!texts(r.tags)||![r.unitId,r.skill,r.date].every(textField))
+    || s.tests?.some(r=>![r.label,r.date,r.band,r.themeVi].every(textField))
+    || s.sessions?.some(r=>![r.title,r.date,r.skill,r.id].every(textField)||![r.voice,r.correct,r.questions].every(Number.isFinite))
+    || s.settings?.rate!=null && !Number.isFinite(s.settings.rate)
     || s.vocab?.some(v => typeof v.w !== 'string')) throw new Error('Tệp không phải bản sao lưu hợp lệ.');
   return migrate(s);
 }

@@ -32,7 +32,8 @@ export function recordProblem(s,entry) {
 }
 
 export function writingReview(text) {
-  const issues=findIssues(text);
+  const found=findIssues(text);
+  const issues=found.filter(x=>x.tag!=='third-person-s'||!found.some(y=>y.tag==='past-simple'&&x.said===y.said));
   const checks=[
     [/\bdiscuss about\b/i,'discuss','Sau discuss dùng trực tiếp tân ngữ.'],
     [/\blook forward to hear\b/i,'look forward to hearing','To là giới từ trong look forward to, nên theo sau là danh từ hoặc động từ thêm -ing.'],
@@ -45,4 +46,21 @@ export function writingReview(text) {
     if(hit)issues.push({tag:'collocation',corrected:text.replace(pattern,right),said:hit[0],right:hit[0].replace(pattern,right),why});
   }
   return {issues,rewrite:issues.reduce((out,x)=>out.replace(x.said,x.right),text)};
+}
+
+// A fluent rewrite can still change the facts. Preserve explicit temporal
+// references and numbers, and reject rewrites that leave a known error in place.
+export function checkedFeedback(original, ai){
+  if(!ai||typeof ai.natural!=='string'||typeof ai.tip!=='string')throw new Error('Chưa đọc được góp ý. Hãy thử lại.');
+  const anchors=s=>(s.toLowerCase().match(/\b(?:\d+(?:[.:]\d+)?|yesterday|today|tomorrow|tonight|(?:last|next) (?:night|week|month|year)|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/g)||[]).sort().join('|');
+  const local=writingReview(original);
+  const remaining=writingReview(ai.natural).issues;
+  const conflict=local.issues.some(i=>remaining.some(j=>j.tag===i.tag))
+    || anchors(original)!==anchors(ai.natural)
+    || (!original.includes('?')&&ai.natural.includes('?')&&!/^(can|could|do|does|would|will|how|when|who|why|where|what|are|is)\b/i.test(original));
+  if(!conflict)return ai;
+  return {
+    tip:'Bản AI có thể đổi ý hoặc còn lỗi. '+(local.issues.length?'Dùng gợi ý theo quy tắc bên dưới.':'Giữ nguyên câu của bạn để đối chiếu.'),
+    natural:local.rewrite,source:'rules'
+  };
 }

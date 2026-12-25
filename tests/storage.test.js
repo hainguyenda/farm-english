@@ -32,7 +32,7 @@ describe('Studio migration',()=>{
     expect(serialize(migrate(previous))).not.toContain('test-dummy');
   });
   it('refuses invalid or future saves and never overwrites an unreadable save',()=>{
-    for(const data of [{}, {...previous,version:4},{...previous,vocab:[null]}, {...previous,days:{a:4}}])
+    for(const data of [{}, {...previous,version:4},{...previous,vocab:[null]}, {...previous,days:{a:4}}, {...previous,mistakes:{article:null}}, {...previous,reports:{a:{learned:23}}}, {...previous,corrections:[{options:{}}]}])
       expect(()=>parseImport(JSON.stringify(data))).toThrow();
     const map=mockStorage();map.set(KEY,'bad');expect(save(load())).toBe(false);expect(map.get(KEY)).toBe('bad');
   });

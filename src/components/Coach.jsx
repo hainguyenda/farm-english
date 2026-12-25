@@ -64,7 +64,7 @@ function Feedback({turn}){
 
 function Room({scene,level,mode,auto,feedback,leave}){
   const {update}=useStudio();
-  const player=usePlayer(['A0','A1'].includes(level)?.85:level==='A2'?.9:level[0]==='C'?1.1:1);
+  const player=usePlayer(({A0:0.75,A1:0.85,A2:0.9,B1:1,B2:1,C1:1.1,C2:1.15})[level]);
   const script=mode==='script';
   const [history,setHistory]=useState([]);
   const [question,ask]=useState(scene.lines[0][0]);

@@ -101,7 +101,7 @@ describe('Speaking coach',()=>{
   it('gives feedback only on the requested turn',async()=>{
     const send=mockFetch({tip:'Good',natural:'A coffee, please.'});
     await tutor('server','feedback','A1',{...pair,seconds:20,private:'x'});
-    expect(JSON.parse(send.mock.calls[0][1].body)).toEqual({task:'feedback',level:'A1',question:pair.question,text:pair.answer});
+    expect(JSON.parse(send.mock.calls[0][1].body)).toEqual({task:'feedback',level:'A1',question:'',text:pair.answer});
   });
   it('aborts a stalled request',async()=>{
     vi.stubGlobal('fetch',(_,o)=>new Promise((resolve,reject)=>o.signal.addEventListener('abort',()=>reject(new Error('cancel')))));

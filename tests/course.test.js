@@ -1,7 +1,7 @@
 import {expect,it} from 'vitest';
 import {course} from '../src/content/course.js';
 import {LEVELS,defaultState} from '../src/lib/storage.js';
-import {finishLesson,writingReview,savePhrase,recordProblem} from '../src/engine/study.js';
+import {finishLesson,writingReview,checkedFeedback,savePhrase,recordProblem} from '../src/engine/study.js';
 import {nextTask,forBand} from '../src/studio.js';
 
 it('publishes real tasks in each band, with all answers and explanations',()=>{
@@ -42,4 +42,15 @@ it('explains and corrects collocations while preserving the rest of a sentence',
   const result=writingReview('I look forward to hear from you.');
   expect(result.issues[0].why).toContain('giới từ');
   expect(result.rewrite).toBe('I look forward to hearing from you.');
+});
+it('does not replace a past experience with a new present-tense story',()=>{
+  const review=checkedFeedback('I go to London yesterday.',{tip:'bad advice',natural:"I'm in London now. What would you like to talk about?"});
+  expect(review.natural).toBe('I went to London yesterday.');
+  expect(review.tip).not.toContain('bad advice');
+  expect(writingReview('She go yesterday.').rewrite).toBe('She went yesterday.');
+});
+it('protects dates and figures but keeps a compatible model correction',()=>{
+  expect(checkedFeedback('I need 4 tickets.',{tip:'wrong',natural:'I need 5 tickets.'}).source).toBe('rules');
+  const ok={tip:'Giữ nguyên thời gian.',natural:'I went there yesterday.'};
+  expect(checkedFeedback('I go there yesterday.',ok)).toEqual(ok);
 });
