@@ -5,6 +5,8 @@
 - Đã bỏ cờ bỏ qua chính sách tự phát khỏi cấu hình Playwright. Thử bản fc6b70f qua link Vercel bằng Chromium cấu hình thông thường, âm thanh đầu vào tổng hợp. Nhập dữ liệu cũ giả lập, ôn thẻ, hoàn thành 4 kỹ năng, từ chối quyền micro và 5 lượt hội thoại thực. Sau khi dừng thu, câu trả lời hiện lần lượt sau 50,3 / 20,4 / 35,7 / 42,3 / 30,1 giây. Phát hết âm thanh sau 56,9 / 27,0 / 48,6 / 55,3 / 38,3 giây. Lượt cuối nhớ đúng London và người chị/em gái. Không thấy yêu cầu đến trang bên ngoài trong 5 lượt sau khi nạp. Không có micro vật lý. Kết quả chỉ mô tả máy thử, tùy thiết bị và mạng.
 - Cập nhật sau lần thử trên gồm hướng dẫn khi thiếu dung lượng, thời gian chờ của máy ghép nối, giới hạn luồng Piper và kiểm thử quyền ghép nối.
 
+- Lần thử ở 954ff40 qua URL nhánh, kiểm tra thêm bàn phím, nhập tệp JSON và hoàn tác. Thời gian từ dừng micro đến lúc thực sự bắt đầu phát giọng ở 5 lượt lần lượt là 53,2 / 21,6 / 39,7 / 38,7 / 32,9 giây trên máy thử Vercel. Browser báo 2 CPU logic và RAM 8 GB. Khi kiểm tra máy ghép nối riêng trong lúc chạy nhiều tác vụ, có lần nhận dạng quá hạn 22 giây. Đã tăng giới hạn chờ nhận dạng cho máy ghép nối lên 90 giây như khi chạy AI trong trình duyệt.
+
 ## Lịch sử bản thử Cloud trước khi chuyển lên Vercel
 
 Các mô tả máy chủ và số đo bên dưới thuộc bản thử cũ. Xem hướng dẫn trên cùng để sử dụng bản web hiện tại.
