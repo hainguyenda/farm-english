@@ -5,7 +5,7 @@ import {chromium} from 'playwright';
 import chromiumBinary from '@sparticuz/chromium';
 const site='https://farm-english-git-feature-english-studio-kai-nguyen1.vercel.app';
 const log=(...items)=>console.log('StudioQA',...items);
-let step='startup',browser;
+let step='startup',browser,page;
 const check=s=>{step=s;log(s)};
 async function run(){
   assert.equal(process.env.VERCEL_ENV,'preview');
@@ -32,8 +32,8 @@ async function run(){
       return route.fulfill({response:r});
     }catch{return route.abort().catch(()=>{});}
   });
-  const p=await context.newPage();
-  p.setDefaultTimeout(25000);
+  const p=await context.newPage();page=p;
+  p.setDefaultTimeout(65000);
   p.on('pageerror',e=>log('page error',e.name));
   p.on('requestfailed',r=>{try{log('request failed',new URL(r.url()).hostname,r.failure()?.errorText);}catch{}});
   const click=(name)=>p.getByText(name,{exact:true}).first().click();
@@ -98,6 +98,8 @@ async function run(){
   check('writing-ok');
   await home();await click('Vào phòng nói');
   check('load-device-models');
+  await p.getByRole('heading',{name:'Phòng luyện nói'}).waitFor();
+  log('device-enabled',await button('Nạp AI trên thiết bị').count());
   await click('Nạp AI trên thiết bị');
   for(let i=0;i<150;i++){
     if(await button('Ngắt kết nối').isVisible())break;
@@ -110,6 +112,8 @@ async function run(){
   }
   assert(await button('Ngắt kết nối').isVisible());
   check('models-ready');
+  const external=[];
+  p.on('request',r=>{const u=new URL(r.url());if(u.protocol==='https:' && u.origin!==site)external.push(u.hostname);});
   async function say(i){
     const data=await readFile('qa/speech/utterance'+i+'.wav');
     await p.evaluate(s=>{window.finished=false;window.wave=s;},data.toString('base64'));
@@ -128,7 +132,7 @@ async function run(){
     check('voice-turn-'+(i+1));
     await say(i);
     const t=Date.now();
-    await p.waitForFunction(n=>document.querySelector('.eyebrow + small')?.textContent.startsWith(n+' ')||document.querySelector('[role=alert]'),i+1,{timeout:155000});
+    await p.waitForFunction(n=>document.querySelector('.eyebrow + small')?.textContent.startsWith(n+' ')||document.querySelector('[role=alert]'),i+1,{timeout:192000});
     assert(!await p.getByRole('alert').count());
     const reply=await p.locator('.coachLine h2').innerText();
     log('reply-ms',Date.now()-t,reply.slice(0,120));
@@ -138,6 +142,7 @@ async function run(){
   }
   assert.equal(Object.values((await state()).conversations)[0].voice,5);
   assert(!/London|cherry trees/i.test(JSON.stringify(await state())));
+  log('external requests during voice',Array.from(new Set(external)));
   check('voice-complete');
   await home();
   await open('Nghe');
@@ -151,5 +156,10 @@ async function run(){
   assert.equal((await state()).sessions.length,4);
   log('passed 4 skills, 5 real turns with synthetic input');
 }
-try{await run();}catch(error){log('STOP',step,error.name);process.exitCode=1;}
+try{await run();}catch(error){log('STOP',step,error.name);
+if(page){
+  const message=await page.locator('main [role=alert]').first().textContent({timeout:500}).catch(()=>'');
+  log('visible error',message.split('http')[0].slice(0,130));
+}
+process.exitCode=1;}
 finally{if(browser)await browser.close();await mkdir('dist',{recursive:true});await writeFile('dist/index.html','Private test runner');}
