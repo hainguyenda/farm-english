@@ -91,7 +91,7 @@ export function VoiceInput({player,onSend,disabled=false,auto=false,onlyVoice=fa
       if(x!==session.current)return;
       session.current=null;recording=null;x.controller.abort();setError('Chưa nhận diện được. Hãy thử lại.');
       setStatus('');activeRef.current(false);
-    },22000);
+    },server==='browser'?90000:22000);
   }
   async function toggle(){
     if(session.current){stop(session.current);return;}

@@ -28,6 +28,7 @@ export async function pair(code,signal){
 }
 export async function install(progress,signal){
   if(connected())throw new Error('Hãy ngắt kết nối hiện tại.');
+  progress('Đang kiểm tra bộ nhớ và tải phần đầu của Qwen…');
   const {loadEngine}=await import('./browserEngine.js');
   const next=await loadEngine(progress,signal);
   if(signal.aborted){next.close();return;}
@@ -45,7 +46,7 @@ export function inBrowser(path,data,signal){
 }
 export function connectable(){
   return !!(globalThis.crossOriginIsolated && globalThis.WebAssembly && navigator.storage?.getDirectory && globalThis.caches &&
-    (Reflect.get(navigator,'deviceMemory')||8)>=8 && navigator.hardwareConcurrency>=4);
+    (Reflect.get(navigator,'deviceMemory')||8)>=8 && navigator.hardwareConcurrency>=2);
 }
 export function clearContext(){engine?.clear();}
 export async function removeModels(){

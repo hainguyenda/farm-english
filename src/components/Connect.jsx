@@ -30,6 +30,7 @@ export default function Connect(){
         setError(action==='browser'?'Không nạp được mô hình. Kiểm tra bộ nhớ, mạng rồi thử lại. '+e.message:e.message);
       }
     }finally{
+      ctrl.abort();
       setCode('');setBusy(false);operation.current=null;
     }
   }
@@ -37,9 +38,9 @@ export default function Connect(){
   return <section className="panel pad stack">
     <h2>Chọn cách chạy gia sư AI</h2>
     <p>Máy tính có thể tự chạy Qwen2.5 1.5B, Whisper và Piper. Không cần khóa API. Lần đầu tải khoảng 1,3 GB từ Hugging Face, jsDelivr và trang này. Các máy chủ tải tệp sẽ nhận địa chỉ IP của bạn. Âm thanh và câu trả lời được xử lý trong trình duyệt.</p>
-    <small>Nên dùng Chrome hoặc Edge trên máy tính có RAM từ 8 GB, còn trống 3 GB. Bản thử có thể mất 15–60 giây mỗi lượt, đôi khi lâu hơn. Cần bấm nạp lại sau khi tải lại trang, trình duyệt sẽ dùng bộ nhớ đệm nếu còn.</small>
+    <small>Nên dùng Chrome hoặc Edge trên máy tính có RAM từ 8 GB, còn trống 3 GB. Lần đầu có thể mất hơn 10 phút để tải. Tùy máy, mỗi lượt có thể chờ 15–90 giây hoặc lâu hơn. Cần bấm nạp lại sau khi tải lại trang, trình duyệt sẽ dùng bộ nhớ đệm nếu còn.</small>
     {connectable()?<button className="primary" disabled={busy} onClick={()=>start('browser')}>Nạp AI trên thiết bị</button>:<p>Thiết bị chưa hỗ trợ đủ bộ nhớ hoặc công nghệ cần thiết. Có thể dùng máy tính hoặc chọn kịch bản.</p>}
-    {busy&&<button className="link" onClick={()=>{operation.current?.abort();setStatus('Đang dừng…');}}>Hủy</button>}
+    {busy&&<button className="link" onClick={()=>{operation.current?.abort();setStatus('Đã hủy. Khi nạp lại, các phần đã tải xong sẽ được dùng tiếp.');}}>Hủy</button>}
     <details>
       <summary>Ghép nối máy này · Qwen3 4B</summary>
       <div className="stack">
