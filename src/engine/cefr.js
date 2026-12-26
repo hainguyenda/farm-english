@@ -1,15 +1,15 @@
 // CEFR Skill Model: 6 bậc CEFR × 10 level nội bộ = 60 level (chỉ số 0..59).
-// Level nội bộ (A1.1 … C2.10) dùng cho gamification & theo dõi tiến độ,
+// Level nội bộ (A1.1 … C2.10) dùng cho theo dõi tiến độ,
 // KHÔNG phải cấp độ CEFR chính thức.
 
 export const BANDS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 export const BAND_INFO = {
-  A1: { en: 'Beginner', vi: 'Mới bắt đầu', region: 'Happy Farm' },
-  A2: { en: 'Elementary', vi: 'Sơ cấp', region: 'Riverside Village' },
-  B1: { en: 'Intermediate', vi: 'Trung cấp', region: 'Market Town' },
-  B2: { en: 'Upper Intermediate', vi: 'Trung cao cấp', region: 'Harbor City' },
-  C1: { en: 'Advanced', vi: 'Cao cấp', region: 'International District' },
-  C2: { en: 'Proficiency', vi: 'Thành thạo', region: 'World Explorer' },
+  A1: { en: 'Beginner', vi: 'Mới bắt đầu' },
+  A2: { en: 'Elementary', vi: 'Sơ cấp' },
+  B1: { en: 'Intermediate', vi: 'Trung cấp' },
+  B2: { en: 'Upper Intermediate', vi: 'Trung cao cấp' },
+  C1: { en: 'Advanced', vi: 'Cao cấp' },
+  C2: { en: 'Proficiency', vi: 'Thành thạo' },
 };
 export const MAX_INDEX = 59;
 

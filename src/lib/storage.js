@@ -1,146 +1,111 @@
-// Lưu toàn bộ tiến độ vào localStorage + Export/Import JSON.
-// v2: thêm hồ sơ học tập (profile), Learning Engine (learn), lịch sử làm bài (attempts), SRS, Mistake Bank,
-// lịch sử kiểm tra (tests), báo cáo (reports), thời gian nghe/nói (time), EXP nông trại (farm).
-// Migration không xóa dữ liệu cũ: mọi trường v1 được giữ nguyên.
-import { todayKey, dayDiff } from './util.js';
 import { defaultProfile, defaultLearn } from '../engine/profile.js';
+import { newCard } from '../engine/srs.js';
+import { CORE_SKILLS } from '../engine/cefr.js';
+import { todayKey } from './util.js';
 
-const KEY = 'farm-english-save-v1'; // giữ nguyên key để không mất dữ liệu người học
-export const SAVE_VERSION = 2;
 export { todayKey };
-
-export const QUEST_GOALS = { listening: 3, shadowing: 3, reflex: 2, reading: 1, writing: 1 };
-
-export function freshQuest() {
-  return { date: todayKey(), listening: 0, shadowing: 0, reflex: 0, reading: 0, writing: 0, claimed: false, cursor: { listening: 0, shadowing: 0, reflex: 0 } };
-}
+export const KEY = 'english-studio-v3';
+export const PREVIOUS = 'farm-english-save-v1';
+export const SAVE_VERSION = 3;
+export const LEVELS = ['A0','A1','A2','B1','B2','C1','C2'];
+export const mapSkills = fn => Object.fromEntries(CORE_SKILLS.map(k => [k, fn(k)]));
+export const validBand = b => LEVELS.includes(b) ? b : 'A1';
 
 export function defaultState() {
   return {
-    version: SAVE_VERSION,
-    gold: 20,
-    water: 3,
-    seeds: { carrot: 3, tomato: 1, sunflower: 0 },
-    crops: { carrot: 0, tomato: 0, sunflower: 0 },
-    plots: Array.from({ length: 9 }, () => null), // null | { crop, stage 0..3 }
-    streak: 0,
-    lastQuestDate: null, // ngày gần nhất hoàn thành Daily Quest
-    lessonIndex: 0, // ngày bài học hiện tại (0..6, vòng lại)
-    quest: freshQuest(),
-    stats: { listening: 0, shadowing: 0, reflex: 0, reading: 0, writing: 0, bestScore: 0 },
-    vocab: [], // từ đã thu hoạch / đã lưu
-    decor: {}, // đồ trang trí đã mua
-    aiLessons: {}, // ngày -> bài học AI tạo
-    ai: { provider: 'gemini', key: '', model: '', level: 'B1', topics: 'Giao tiếp hằng ngày, công sở, hội thoại tự nhiên', auto: true },
-    settings: { accent: 'en-US', rate: 1, sound: true, inputMode: 'auto' },
-    // ----- v2 -----
-    profile: defaultProfile(),
-    learn: defaultLearn(),
-    farm: { exp: 0 },
-    attempts: [],
-    srs: { cards: {} },
-    mistakes: {},
-    tests: [],
-    reports: {},
-    time: { listen: {}, speak: {} },
+    version: SAVE_VERSION, history: {}, vocab: [], aiLessons: {}, profile: defaultProfile(), learn: defaultLearn(),
+    attempts: [], conversations: {}, srs: { cards: {} }, mistakes: {}, tests: [], reports: {},
+    time: { listen: {}, speak: {} }, settings: { accent: 'en-US', rate: 1, inputMode: 'auto', feedback: 'end' },
+    track: mapSkills(() => 'A1'), goal: 2, days: {}, sessions: [], corrections: [], assessment: {},
   };
 }
 
-/** Nâng cấp dữ liệu cũ lên v2 (thuần, không làm mất trường nào). */
+const record = value => value && typeof value === 'object' && !Array.isArray(value);
+const array = value => Array.isArray(value) ? value : [];
+
+// Use an allowlist. The previous save is never overwritten, nor are its credentials copied.
 export function migrate(s) {
+  if (!record(s) || Number(s.version) > SAVE_VERSION) throw new Error('Phiên bản dữ liệu chưa được hỗ trợ.');
   const d = defaultState();
-  const p = s.profile || {};
-  const l = s.learn || {};
+  const p = s.profile || {}, l = s.learn || {};
   const out = {
     ...d,
-    ...s,
+    history: s.history || { lessonIndex: s.lessonIndex, streak: s.streak, stats: s.stats, lastQuestDate: s.lastQuestDate,
+      preferences: { provider: s.ai?.provider, model: s.ai?.model, auto: s.ai?.auto, level: s.ai?.level, topics: s.ai?.topics } },
+    migratedFrom: s.version === 3 ? s.migratedFrom : s.version || 1,
     settings: { ...d.settings, ...s.settings },
-    stats: { ...d.stats, ...s.stats },
-    seeds: { ...d.seeds, ...s.seeds },
-    crops: { ...d.crops, ...s.crops },
-    vocab: Array.isArray(s.vocab) ? s.vocab : [],
-    decor: s.decor || {},
-    aiLessons: s.aiLessons || {},
-    ai: { ...d.ai, ...s.ai },
-    quest: { ...freshQuest(), ...s.quest, cursor: { ...freshQuest().cursor, ...(s.quest?.cursor || {}) } },
-    profile: {
-      ...d.profile, ...p,
-      english: { ...d.profile.english, ...(p.english || {}) },
-      skills: { ...d.profile.skills, ...(p.skills || {}) },
-      canDo: p.canDo || {},
-    },
-    learn: {
-      ...d.learn, ...l,
-      mix: { ...d.learn.mix, ...(l.mix || {}) },
-      split: { ...d.learn.split, ...(l.split || {}) },
-      // người chơi v1 đang ở bài B1 ngày N -> giữ vị trí đó trong lộ trình B1
-      unitProgress: { ...d.learn.unitProgress, B1: (s.lessonIndex || 0) % 7, ...(l.unitProgress || {}) },
-      adapt: { ...d.learn.adapt, ...(l.adapt || {}) },
-      itemStats: l.itemStats || {},
-    },
-    farm: { ...d.farm, ...(s.farm || {}) },
-    attempts: Array.isArray(s.attempts) ? s.attempts : [],
-    srs: { cards: s.srs?.cards || {} },
-    mistakes: s.mistakes || {},
-    tests: Array.isArray(s.tests) ? s.tests : [],
-    reports: s.reports || {},
+    vocab: array(s.vocab), attempts: array(s.attempts), tests: array(s.tests), corrections: array(s.corrections),
+    sessions: array(s.sessions), reports: s.reports || {}, aiLessons: s.aiLessons || {}, mistakes: s.mistakes || {},
+    conversations: s.conversations || {}, days: s.days || {}, assessment: s.assessment || {},
+    profile: { ...d.profile, ...p, skills: { ...d.profile.skills, ...p.skills }, english: { ...d.profile.english, ...p.english } },
+    learn: { ...d.learn, ...l, unitProgress: { ...d.learn.unitProgress, B1: (s.lessonIndex || 0) % 7, ...l.unitProgress } },
     time: { listen: s.time?.listen || {}, speak: s.time?.speak || {} },
+    srs: { cards: { ...s.srs?.cards } },
+    goal: [1,2,3,4].includes(s.goal) ? s.goal : l.duration === 'intensive' ? 4 : l.duration === 'quick' ? 1 : 2,
+    track: mapSkills(k => validBand(s.track?.[k] || p.placement?.result?.skills?.[k]?.band || p.english?.band)),
   };
-  // người chơi bản v1 đã có tiến độ: đánh dấu để màn chào mừng hiển thị lời giới thiệu bản mới
-  if (!s.version || s.version < 2) out.migratedFrom = s.version || 1;
-  out.version = SAVE_VERSION;
+  const existing = new Set(Object.values(out.srs.cards).map(c => c.en.toLowerCase()));
+  for (const [i, v] of out.vocab.entries()) {
+    if (!v.w || existing.has(v.w.toLowerCase())) continue;
+    const id = 'import-' + i + '-' + v.w;
+    out.srs.cards[id] = newCard({ id, en: v.w, vi: v.vi || '', ex: v.ex, exVi: v.exVi });
+    existing.add(v.w.toLowerCase());
+  }
   return out;
 }
 
-// Gọi khi mở app: sang ngày mới thì reset quest, chuyển bài, kiểm tra streak bị đứt.
-export function rollDay(s) {
-  const today = todayKey();
-  if (s.quest.date === today) return s;
-  const next = { ...s, quest: freshQuest() };
-  if (s.quest.claimed) next.lessonIndex = s.lessonIndex + 1;
-  if (s.lastQuestDate && dayDiff(s.lastQuestDate, today) > 1) next.streak = 0;
-  return next;
+export function parseImport(text) {
+  const s = JSON.parse(text, (key, value) => ['__proto__','prototype','constructor','key','apiKey','token','secret'].includes(key) ? undefined : value);
+  const legacy = Array.isArray(s?.plots) && typeof s.gold === 'number';
+  const study = [2,3].includes(s?.version) && record(s.profile) && Array.isArray(s.attempts);
+  const objects = ['history','profile','learn','srs','mistakes','conversations','track','days','settings','assessment','time','reports','aiLessons'];
+  const textField = v => v==null || typeof v==='string';
+  const texts = a => a==null || (Array.isArray(a) && a.every(x=>typeof x==='string'));
+  if ((!legacy && !study) || objects.some(k => s[k] != null && !record(s[k]))
+    || ['vocab','attempts','sessions','tests','corrections'].some(k => s[k] != null && (!Array.isArray(s[k]) || !s[k].every(record)))
+    || (s.srs?.cards != null && !record(s.srs.cards))
+    || Object.values(s.srs?.cards || {}).some(c => !record(c) || typeof c.en !== 'string' || typeof c.vi !== 'string')
+    || Object.values(s.days || {}).some(day => !Array.isArray(day) || !day.every(k => typeof k === 'string'))
+    || Object.values(s.reports || {}).some(r => !record(r)||!texts(r.learned))
+    || Object.values(s.mistakes || {}).some(m=>!record(m)||(m.ex!=null && (!Array.isArray(m.ex)||m.ex.some(e=>!record(e)||!textField(e.wrong)||!textField(e.right)))))
+    || Object.values(s.conversations || {}).some(d=>!record(d)||!Number.isFinite(d.voice)||!Number.isFinite(d.typed))
+    || Object.values(s.assessment || {}).some(r=>!record(r)||!LEVELS.includes(r.band))
+    || s.corrections?.some(r=>!texts(r.options)||![r.id,r.tag,r.question,r.context,r.answer,r.wrong,r.why,r.date].every(textField))
+    || s.attempts?.some(r=>!texts(r.tags)||![r.unitId,r.skill,r.date].every(textField))
+    || s.tests?.some(r=>![r.label,r.date,r.band,r.themeVi].every(textField))
+    || s.sessions?.some(r=>![r.title,r.date,r.skill,r.id].every(textField)||![r.voice,r.correct,r.questions].every(Number.isFinite))
+    || s.settings?.rate!=null && !Number.isFinite(s.settings.rate)
+    || s.vocab?.some(v => typeof v.w !== 'string')) throw new Error('Tệp không phải bản sao lưu hợp lệ.');
+  return migrate(s);
 }
 
 export function load() {
   try {
-    const raw = localStorage.getItem(KEY);
-    if (!raw) return defaultState();
-    const s = JSON.parse(raw);
-    // sao lưu bản cũ một lần trước khi nâng cấp, phòng khi cần khôi phục
-    if (!s.version || s.version < SAVE_VERSION) {
-      try { if (!localStorage.getItem(KEY + '-backup-v1')) localStorage.setItem(KEY + '-backup-v1', raw); } catch { /* ignore */ }
-    }
-    return rollDay(migrate(s));
-  } catch {
-    return defaultState();
-  }
+    const raw = localStorage.getItem(KEY) ?? localStorage.getItem(PREVIOUS);
+    return raw ? parseImport(raw) : defaultState();
+  } catch { return { ...defaultState(), readError: true }; }
 }
 
-export function save(s) {
-  try {
-    localStorage.setItem(KEY, JSON.stringify(s));
-  } catch {
-    // hết dung lượng: rút gọn lịch sử làm bài cũ rồi thử lại (không xóa tiến độ chính)
-    try { localStorage.setItem(KEY, JSON.stringify({ ...s, attempts: s.attempts.slice(-800) })); } catch { /* private mode */ }
-  }
+export function serialize(state) {
+  return JSON.stringify(state, (name, v) => /^(key|apiKey|secret|token|readError)$/i.test(name) ? undefined : v);
 }
 
-export function exportJSON(s) {
-  // không xuất API key ra file sao lưu
-  const blob = new Blob([JSON.stringify({ ...s, ai: { ...s.ai, key: '' } }, null, 2)], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
+export function save(state) {
+  if (state.readError) return false;
+  try { localStorage.setItem(KEY, serialize(state)); return true; }
+  catch { return false; }
+}
+
+export function restore(state) {
+  const old = localStorage.getItem(KEY);
+  if (old) localStorage.setItem(KEY + '-before-import', old);
+  if (!save(state)) throw new Error('Không đủ dung lượng. Dữ liệu hiện tại vẫn còn.');
+}
+
+export function exportJSON(state) {
   const a = document.createElement('a');
-  a.href = url;
-  a.download = `farm-english-backup-${todayKey()}.json`;
-  document.body.appendChild(a);
+  a.href = URL.createObjectURL(new Blob([serialize(state)], { type: 'application/json' }));
+  a.download = 'english-studio-' + todayKey() + '.json';
   a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 2000);
-}
-
-export function parseImport(text) {
-  const s = JSON.parse(text);
-  if (typeof s !== 'object' || !Array.isArray(s.plots) || typeof s.gold !== 'number') throw new Error('File không hợp lệ');
-  return s;
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }

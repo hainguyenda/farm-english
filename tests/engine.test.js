@@ -6,7 +6,7 @@ import { newCard, review, isDue, dueCards } from '../src/engine/srs.js';
 import { gradeItem, gradeQuickResponse, findIssues } from '../src/engine/grading.js';
 import { recordTags, topWeaknesses } from '../src/engine/mistakes.js';
 import { defaultState, migrate } from '../src/lib/storage.js';
-import { applyAttempt, englishLevel, farmLevel, isIndependent } from '../src/engine/profile.js';
+import { applyAttempt, englishLevel, isIndependent } from '../src/engine/profile.js';
 import { buildPlan, planProgress, nextOffset, rebuildPlan } from '../src/engine/lessonEngine.js';
 import { createPlacement, nextPlacementItem, answerPlacement, finishPlacement, applyPlacement } from '../src/engine/placement.js';
 import { buildDailyReport } from '../src/engine/report.js';
@@ -125,11 +125,11 @@ describe('storage migration', () => {
   it('giữ nguyên dữ liệu v1 và thêm trường v2', () => {
     const v1 = { version: 1, gold: 123, water: 4, plots: Array(9).fill(null), vocab: [{ w: 'latte' }], streak: 5, quest: { date: D }, lessonIndex: 3 };
     const s = migrate(v1);
-    expect(s.gold).toBe(123);
+    expect(s).not.toHaveProperty('gold');
     expect(s.vocab).toHaveLength(1);
-    expect(s.streak).toBe(5);
-    expect(s.lessonIndex).toBe(3);
-    expect(s.version).toBe(2);
+    expect(s.history.streak).toBe(5);
+    expect(s.history.lessonIndex).toBe(3);
+    expect(s.version).toBe(3);
     expect(s.profile.onboarded).toBe(false);
     expect(s.migratedFrom).toBe(1);
     expect(Object.keys(s.profile.skills)).toEqual(SKILLS);
@@ -146,10 +146,9 @@ describe('profile & attempts', () => {
     expect(s.profile.skills.speaking.n).toBe(0);
     expect(s.attempts).toHaveLength(1);
   });
-  it('farm level tách khỏi english level', () => {
-    expect(farmLevel(0).level).toBe(1);
-    expect(farmLevel(1000).level).toBeGreaterThan(3);
-    const s = defaultState();
+  it('Không dùng điểm trò chơi cũ làm trình độ', () => {
+    const s = migrate({ farm: { exp: 1000 } });
+    expect(s).not.toHaveProperty('farm');
     expect(englishLevel(s.profile).status).toBe('none');
   });
 });

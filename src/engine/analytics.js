@@ -54,7 +54,7 @@ export function timeTotals(time, { from, to }) {
   return { listenSec: sum(time.listen), speakSec: sum(time.speak) };
 }
 
-/** Phản xạ hội thoại (1 lượt) bằng giọng nói. Hội thoại nhiều lượt sẽ có ở V2.3. */
+/** Phản xạ hội thoại (1 lượt) bằng giọng nói. */
 export function conversationStats(attempts, { from, to }) {
   const xs = attempts.filter((a) => inRange(a.date, from, to) && a.type === 'quick_response' && a.input === 'voice');
   return { n: xs.length, achieved: xs.filter((a) => a.correct).length, rate: xs.length ? xs.filter((a) => a.correct).length / xs.length : null, enough: xs.length >= 3 };
@@ -79,4 +79,27 @@ export function tagStats(attempts) {
     if (a.correct) m[t].ok += 1;
   }
   return m;
+}
+
+// Hội thoại tự do chỉ tính số lượt và thời gian, không thêm điểm vào bài kiểm tra.
+export function recordConversation(state, seconds, date = todayKey()) {
+  const voice = seconds > 0;
+  const day = state.conversations[date] || { voice: 0, typed: 0 };
+  const input = voice ? 'voice' : 'typed';
+  const conversations = { ...state.conversations, [date]: { ...day, [input]: day[input] + 1 } };
+  if (!voice) return { ...state, conversations };
+  const speak = { ...state.time.speak };
+  speak[date] = +((speak[date] || 0) + seconds).toFixed(1);
+  return { ...state, conversations, time: { ...state.time, speak } };
+}
+
+export function conversationTotals(conversations, from, to) {
+  const totals = { voice: 0, typed: 0 };
+  for (const [date, day] of Object.entries(conversations)) {
+    if (inRange(date, from, to)) {
+      totals.voice += day.voice;
+      totals.typed += day.typed;
+    }
+  }
+  return totals;
 }

@@ -1,5 +1,5 @@
 // Content registry: điểm truy cập duy nhất tới ngân hàng nội dung.
-// Thêm bài mới = thêm unit/item vào file nội dung; không cần sửa gameplay.
+// Thêm bài mới = thêm unit/item vào file nội dung; giữ nguyên logic học.
 import { A1_UNITS } from './a1.js';
 import { A2_UNITS } from './a2.js';
 import { B1_UNITS } from './legacy.js';
@@ -36,7 +36,7 @@ export function validateAll() {
   return errors;
 }
 
-/** Bài học theo định dạng cũ cho các màn hình nông trại (Giếng, Shadowing, Rosie, Bảng tin, Nhật ký). */
+// Dùng để đối chiếu đáp án khi nhập bài từ cấu trúc cũ.
 export function unitToLegacy(unit) {
   const L = unit.items.filter((i) => i.exerciseType === 'listen_choose');
   const R = unit.items.filter((i) => i.exerciseType === 'quick_response');

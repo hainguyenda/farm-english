@@ -49,7 +49,7 @@ export function stopSpeaking() {
 }
 
 // lines: [{ s:'A'|'B', t }]. Trả Promise resolve khi đọc xong. Phải gọi từ handler chạm (iOS).
-export function speakLines(lines, { lang = 'en-US', rate = 1, onLine } = {}) {
+export function speakLines(lines, { lang = 'en-US', rate = 1, onLine, onAudioError } = {}) {
   if (!ttsSupported()) return Promise.reject(new Error('TTS không được hỗ trợ'));
   stopSpeaking();
   const token = ++speakToken;
@@ -69,7 +69,10 @@ export function speakLines(lines, { lang = 'en-US', rate = 1, onLine } = {}) {
       let done = false;
       const finish = () => { if (done) return; done = true; clearTimeout(guard); i++; setTimeout(next, 280); };
       u.onend = finish;
-      u.onerror = finish;
+      u.onerror = () => {
+        if (!done && token === speakToken) onAudioError?.();
+        finish();
+      };
       // iOS đôi khi không bắn onend -> có timer bảo hiểm theo độ dài câu
       const guard = setTimeout(finish, 1500 + (line.t.length * 110) / u.rate);
       onLine?.(i);
@@ -88,12 +91,12 @@ export const isStandalone = () =>
   typeof window !== 'undefined' && (window.navigator.standalone === true || window.matchMedia?.('(display-mode: standalone)').matches);
 
 // Tạo phiên nhận diện kiểu "nhấn giữ để nói".
-export function createRecognizer({ lang = 'en-US', onInterim, onResult, onError, onEnd }) {
+export function createRecognizer({ lang = 'en-US', continuous = true, onInterim, onResult, onError, onEnd }) {
   if (!SR) return null;
   const rec = new SR();
   rec.lang = lang;
   rec.interimResults = true;
-  rec.continuous = true; // iOS: giữ phiên tới khi người dùng thả nút
+  rec.continuous = continuous; // iOS: giữ phiên tới khi người dùng thả nút
   rec.maxAlternatives = 1;
   let finalText = '';
   let interimText = '';

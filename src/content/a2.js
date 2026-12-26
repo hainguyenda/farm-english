@@ -1,4 +1,3 @@
-// Nội dung mẫu A2 (Riverside Village) – đủ để thử luồng thích ứng lên A2.
 import { makeUnit } from './schema.js';
 
 export const A2_UNITS = [

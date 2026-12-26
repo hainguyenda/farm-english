@@ -140,12 +140,3 @@ export const WRITING = [
     sample: 'Could you give me a hand with my laptop? It keeps freezing. I cannot figure out what the problem is.',
   },
 ];
-
-// Đồ trang trí mua bằng vàng (đặt cố định trên bản đồ).
-export const DECOR = [
-  { id: 'flowerbed', name: 'Luống hoa', price: 50, x: 68, y: 112, w: 14, h: 5 },
-  { id: 'cat', name: 'Mèo mướp', price: 60, x: 14, y: 94, w: 5, h: 4.4 },
-  { id: 'dog', name: 'Chó Vàng', price: 80, x: 13, y: 108, w: 6, h: 5.3 },
-  { id: 'scarecrow', name: 'Bù nhìn', price: 100, x: 53, y: 124, w: 7, h: 9.8 },
-  { id: 'lantern', name: 'Đèn lồng (đôi)', price: 120, x: 0, y: 0, w: 0, h: 0 },
-];
