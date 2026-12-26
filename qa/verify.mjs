@@ -21,8 +21,8 @@ async function run(){
   check('chromium');
   const executablePath=await chromiumBinary.executablePath();
   const env=Object.fromEntries(['HOME','PATH','LD_LIBRARY_PATH','FONTCONFIG_PATH','LANG','TMPDIR'].map(k=>[k,process.env[k]]).filter(([,v])=>v));
-  browser=await chromium.launch({executablePath,env});
-  const context=await browser.newContext();
+  browser=await chromium.launchPersistentContext('/tmp/english-studio-qa',{executablePath,env});
+  const context=browser;
   await context.route(site+'/**',async route=>{
     try{
       const url=new URL(route.request().url());
@@ -65,6 +65,7 @@ async function run(){
   await p.goto(site+'/');
   await p.getByText('Học hôm nay',{exact:true}).waitFor();
   log('resources',await p.evaluate(()=>[navigator.deviceMemory,navigator.hardwareConcurrency,window.crossOriginIsolated]));
+  log('profile quota MB',await p.evaluate(async()=>Math.round((await navigator.storage.estimate()).quota/1e6)));
   const imported=await state();
   assert.equal(imported.attempts.length,1);
   assert.equal(Object.keys(imported.srs.cards).length,1);
