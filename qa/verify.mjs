@@ -42,9 +42,10 @@ async function run(){
   await p.addInitScript(s=>{
     if(location.origin!==s.site)return;
     localStorage.setItem('farm-english-save-v1',JSON.stringify(s.old));
-    window.ends=0;
+    window.ends=0;window.starts=[];
     const play=HTMLMediaElement.prototype.play;
     HTMLMediaElement.prototype.play=function(){
+      this.addEventListener('playing',()=>{window.starts.push(Date.now());},{once:true});
       this.addEventListener('ended',()=>{window.ends++;},{once:true});return play.call(this);
     };
     navigator.mediaDevices.getUserMedia=async()=>{
@@ -72,6 +73,20 @@ async function run(){
   assert(!('gold' in imported));
   assert.deepEqual(await p.evaluate(()=>JSON.parse(localStorage.getItem('farm-english-save-v1'))),old);
   check('migration-ok');
+  log('entry',await p.locator('script[type=module]').getAttribute('src'));
+  await p.keyboard.press('Tab');await p.keyboard.press('Enter');
+  assert(await p.locator('main').evaluate(e=>e===document.activeElement));
+  await p.getByLabel('Cài đặt').click();
+  const backup={...old,vocab:[...old.vocab,{w:'sail',vi:'đi thuyền'}]};
+  await p.locator('input[type=file]').setInputFiles({name:'farm-export.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(backup))});
+  await button('Xác nhận nhập').click();
+  await p.getByText(/Đã khôi phục/).waitFor();
+  assert.equal(Object.keys((await state()).srs.cards).length,2);
+  await button('Bản trước khi nhập').click();
+  await button('Xác nhận nhập').click();
+  await p.locator('a.brand').click();
+  assert.equal(Object.keys((await state()).srs.cards).length,1);
+  check('keyboard-import-undo-ok');
   for(const w of [320,390,1280]){
     await p.setViewportSize({width:w,height:830});
     assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
@@ -138,7 +153,7 @@ async function run(){
     const reply=await p.locator('.coachLine h2').innerText();
     log('reply-ms',Date.now()-t,reply.slice(0,120));
     await p.waitForFunction(n=>window.ends===n,i+2,{timeout:65000});
-    log('playback-finished-ms',Date.now()-t);
+    log('playback-finished-ms',Date.now()-t,'first-audio-ms',await p.evaluate(()=>window.starts.at(-1))-t);
     if(i===4)log('recall',/london/i.test(reply),/sister/i.test(reply));
   }
   assert.equal(Object.values((await state()).conversations)[0].voice,5);
