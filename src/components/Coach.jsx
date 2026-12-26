@@ -33,7 +33,7 @@ export default function Coach(){
         <button disabled={!ai} aria-pressed={mode!=='script'} onClick={()=>setScript(false)}>AI Conversation</button>
         <button aria-pressed={mode==='script'} onClick={()=>{setScript(true);if(!guided.includes(scene))choose('cafe');}}>Theo kịch bản</button>
       </div>
-      <p role="status">{server===null?'Đang kiểm tra kết nối…':mode==='server'?providerName(server)+' · Hỏi tiếp theo ý bạn. '+(server==='browser'?'Máy xử lý tại chỗ, có thể mất hơn một phút mỗi lượt.':'Máy có thể cần vài giây để suy nghĩ.'):mode==='device'?'AI có sẵn trên thiết bị · Góp ý bằng tiếng Anh.':(ai?'':'Chưa có mô hình AI khả dụng. ')+'4 kịch bản miễn phí, mỗi bài 5 lượt có sẵn. Câu hỏi cố định, không dùng AI hội thoại.'}</p>
+      <p role="status">{server===null?'Đang kiểm tra kết nối…':mode==='server'?providerName(server)+' · Hỏi tiếp theo ý bạn. '+(server==='browser'?'Máy xử lý tại chỗ, có thể mất hơn một phút mỗi lượt.':'Tùy CPU, mỗi lượt có thể mất vài giây đến hơn một phút.'):mode==='device'?'AI có sẵn trên thiết bị · Góp ý bằng tiếng Anh.':(ai?'':'Chưa có mô hình AI khả dụng. ')+'4 kịch bản miễn phí, mỗi bài 5 lượt có sẵn. Câu hỏi cố định, không dùng AI hội thoại.'}</p>
       <div className="grid2">
         <label className="field">Chủ đề
           <select value={scene.id} onChange={e=>choose(e.target.value)}>{scenes.map(x=><option key={x.id} value={x.id}>{x.id==='chat'&&mode==='script'?'Một ngày của bạn':x.title}</option>)}</select>

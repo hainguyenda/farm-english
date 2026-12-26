@@ -6,7 +6,8 @@ export async function request(path, data, signal, timeout=45000) {
   const cancel = () => controller.abort();
   if (signal?.aborted) cancel();
   signal?.addEventListener('abort',cancel);
-  const timer = setTimeout(cancel,connected()==='browser'?Math.max(timeout,180000):timeout);
+  const slowCPU=connected()==='browser'||connected()==='paired';
+  const timer = setTimeout(cancel,slowCPU?Math.max(timeout,180000):timeout);
   try {
     if(connected()==='browser')return await inBrowser(path,data,controller.signal);
     const r = await endpoint(path,{method:'POST',signal:controller.signal, cache:'no-store',

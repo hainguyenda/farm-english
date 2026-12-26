@@ -1,4 +1,13 @@
-# English Studio · bản xem trước 3.0
+# English Studio 3.0 trên Vercel
+
+- [Bản chạy theo nhánh](https://farm-english-git-feature-english-studio-kai-nguyen1.vercel.app/) · [Hướng dẫn](GUIDE.md) · [Giấy phép](MODELS.md) · [Phương án khôi phục](RELEASE.md).
+- Kế thừa PR #2 tại d1995f0. Gói tĩnh chỉ tải mô hình theo yêu cầu. Whisper tiny.en → Qwen2.5 1.5B → Piper LJ Speech chạy bằng CPU của máy người học. Có thể xóa mô hình riêng với bài học. Bổ sung cách ghép nối Qwen3 4B cho máy cá nhân, giới hạn một nguồn, mã dùng một lần và phiên trong RAM.
+- Đã bỏ cờ bỏ qua chính sách tự phát khỏi cấu hình Playwright. Thử bản fc6b70f qua link Vercel bằng Chromium cấu hình thông thường, âm thanh đầu vào tổng hợp. Nhập dữ liệu cũ giả lập, ôn thẻ, hoàn thành 4 kỹ năng, từ chối quyền micro và 5 lượt hội thoại thực. Sau khi dừng thu, câu trả lời hiện lần lượt sau 50,3 / 20,4 / 35,7 / 42,3 / 30,1 giây. Phát hết âm thanh sau 56,9 / 27,0 / 48,6 / 55,3 / 38,3 giây. Lượt cuối nhớ đúng London và người chị/em gái. Không thấy yêu cầu đến trang bên ngoài trong 5 lượt sau khi nạp. Không có micro vật lý. Kết quả chỉ mô tả máy thử, tùy thiết bị và mạng.
+- Cập nhật sau lần thử trên gồm hướng dẫn khi thiếu dung lượng, thời gian chờ của máy ghép nối, giới hạn luồng Piper và kiểm thử quyền ghép nối.
+
+## Lịch sử bản thử Cloud trước khi chuyển lên Vercel
+
+Các mô tả máy chủ và số đo bên dưới thuộc bản thử cũ. Xem hướng dẫn trên cùng để sử dụng bản web hiện tại.
 
 ## A · Đối chiếu mã nguồn
 

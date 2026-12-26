@@ -1,30 +1,24 @@
-# Private CPU preview
+# Optional local Qwen3 coach
 
-This is a single-user evaluation server for a private environment. It binds all interfaces on port 3000 for the authenticated Cloud preview. Keep it behind access controls. There is no public tenant isolation or production capacity plan. No key, gateway, purchased API or browser model download is required. The preview has four CPU cores and 16 GiB of RAM.
+The web app on Vercel runs without Python. Its opt-in browser path uses Whisper tiny.en, Qwen2.5 1.5B and Piper LJ Speech in WebAssembly. The steps below are for a developer who wants the separate Qwen3 4B companion on their own computer. Do not use a public tunnel, port forward, proxy or LAN listener.
 
-## Reproduce locally
+## Local setup
 
-From the repository root on Linux with Python 3.13, Node and Chromium, in an isolated environment:
+From the repository root on Linux with Python 3.12, install the dependencies in an isolated environment. The model download uses about 2.7 GB in a sibling directory. It checks file digests before use. See [sources and licenses](../MODELS.md).
 
-    npm ci
-    npm run build
     python3 -m venv ../.venv
     ../.venv/bin/python -m pip install --only-binary=:all: --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu llama-cpp-python==0.3.38
     ../.venv/bin/python -m pip install -r server/requirements.txt
     ../.venv/bin/python server/models.py
-    ../.venv/bin/python server/app.py
+    ../.venv/bin/python server/companion.py --site preview
 
-The explicit download step verifies hashes against the tested files. Allow about 2.7 GB for weights under the sibling models directory, plus the Python environment and build tools. The phone only receives the web UI and requested audio. The web app checks /api/status. A static build can run independently, with browser speech support and guided scripts. It uses the browser LanguageModel only if already available. The deployment on Vercel does not contain the CPU backend.
+Open the [branch Preview](https://farm-english-git-feature-english-studio-kai-nguyen1.vercel.app/#coach) on this computer. Use “Ghép nối máy này”, enter the terminal code and allow local network access if the browser asks. A browser policy can block this feature. Use browser inference instead in that case. Closing the process ends the session. Restart to generate a new code after refreshing the page, signing out or disconnecting.
 
-## Data flow
+The default listener accepts only 127.0.0.1:8765 and the single allowed origin. Use --site dev for http://127.0.0.1:4173 or --site main only after the Studio release at https://farm-english.vercel.app. Never share the code. It expires after five minutes or five wrong attempts. All inference requires a bearer session held in memory for at most eight hours. This assumes a trusted personal computer. Other programs running locally can inspect local traffic.
 
-- Browser MediaRecorder → same-origin /api/stt → [Whisper base.en](https://huggingface.co/Systran/faster-whisper-base.en), int8 via faster-whisper. Decode in memory with PyAV. English only. Max 55 seconds in the UI.
-- The selected scenario, CEFR setting and up to 16 ordered question/answer pairs → /api/conversation → [Qwen3 4B Instruct 2507](https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF), Q4_K_M via llama.cpp. Older pairs are pruned when the context fills. /api/help uses the current question and answer only. Model access is serialized.
-- Text and rate → /api/tts → [Piper Lessac medium](https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_US/lessac/medium), US English WAV. One synthetic voice. Review upstream voice, package and model licensing before distributing weights or launching a public service.
-- API routes bypass the service worker. No transcript database, temporary audio files or application request logging. Audio and turns are processed in RAM. Only aggregate room metrics are saved locally. Browser speech fallbacks can use vendor services. The model can mishear names, change viewpoint, repeat itself or give incorrect feedback. Never derive pronunciation scores from ASR text.
+## Data flow and tests
 
-## Verification
-
-Run npm run lint, npm run typecheck, npm test, then npm run e2e against the running full build. Set CHROMIUM_PATH if Chromium is elsewhere. Test files use an audio stream made from actual synthesized speech instead of a hardware microphone. The five-turn test checks native MediaRecorder, production HTTP handlers, model context, end of audio playback and storage. The denial and network failure scenarios inject errors deliberately. Local QA evidence is summarized in the changelog.
-
-Before public release, select approved hosting, define retention and access policies, measure concurrent workloads and validate licensing. This branch does not provision any paid service.
+- MediaRecorder → /api/stt → Whisper base.en int8. The UI limits audio to 55 seconds. PyAV decodes it in memory.
+- Scenario, CEFR level and up to 16 recent pairs → /api/conversation → Qwen3 4B Instruct 2507 Q4_K_M via llama.cpp. Context limits shorten the history. /api/help uses the current task.
+- Text and rate → /api/tts → Piper LJ Speech medium. The app stores aggregate speaking metrics locally. No server transcript database, audio files or access log.
+- Run ../.venv/bin/python -m unittest discover -s server to check pairing. For local same-origin development only, run npm ci, npm run build and ../.venv/bin/python server/app.py on 127.0.0.1:3000. This separate development server has no pairing and must stay on the trusted machine. Run npm run e2e against it. The suite uses synthetic speech, real MediaRecorder and default browser playback policy. It cannot validate physical microphones or speakers.

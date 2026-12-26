@@ -15,6 +15,7 @@ from fastapi.staticfiles import StaticFiles
 from faster_whisper import WhisperModel
 from llama_cpp import Llama
 from piper_tts import PiperVoice, SynthesisConfig
+from piper_tts.config import PiperConfig
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 import uvicorn
@@ -23,7 +24,15 @@ ROOT = Path(__file__).resolve().parents[1]
 MODELS = ROOT.parent / "models"
 app = FastAPI(openapi_url=None, docs_url=None, redoc_url=None)
 ort.disable_telemetry_events()
-speech = PiperVoice.load(MODELS / "en_US-ljspeech-medium.onnx")
+# Avoid one spinning thread per host core on CPU-constrained machines.
+voice_options = ort.SessionOptions()
+voice_options.intra_op_num_threads = 2
+voice_options.inter_op_num_threads = 1
+voice_path = MODELS / "en_US-ljspeech-medium.onnx"
+speech = PiperVoice(
+    config=PiperConfig.from_dict(json.loads(voice_path.with_suffix('.onnx.json').read_text())),
+    session=ort.InferenceSession(str(voice_path), sess_options=voice_options, providers=['CPUExecutionProvider']),
+)
 ear = WhisperModel(str(MODELS / "whisper"), device="cpu", compute_type="int8", cpu_threads=3, local_files_only=True)
 brain = Llama(model_path=str(MODELS / "qwen.gguf"), n_ctx=4096, n_threads=4,
               n_threads_batch=4, verbose=False, chat_format="chatml")

@@ -27,7 +27,11 @@ export default function Connect(){
     }catch(e){
       if(!ctrl.signal.aborted){
         setStatus('');
-        setError(action==='browser'?'Không nạp được mô hình. Kiểm tra bộ nhớ, mạng rồi thử lại. '+e.message:e.message);
+        if(e.name==='QuotaExceededError'||/quota/i.test(e.message)){
+          setError('Không đủ chỗ lưu mô hình. Hãy dùng cửa sổ thường, để trống ít nhất 3 GB và thử lại. Tránh xóa dữ liệu trang vì bạn có thể mất tiến độ.');
+        }else{
+          setError(action==='browser'?'Không nạp được mô hình. Kiểm tra bộ nhớ, mạng rồi thử lại. '+e.message:e.message);
+        }
       }
     }finally{
       ctrl.abort();
@@ -38,13 +42,13 @@ export default function Connect(){
   return <section className="panel pad stack">
     <h2>Chọn cách chạy gia sư AI</h2>
     <p>Máy tính có thể tự chạy Qwen2.5 1.5B, Whisper và Piper. Không cần khóa API. Lần đầu tải khoảng 1,3 GB từ Hugging Face, jsDelivr và trang này. Các máy chủ tải tệp sẽ nhận địa chỉ IP của bạn. Âm thanh và câu trả lời được xử lý trong trình duyệt.</p>
-    <small>Nên dùng Chrome hoặc Edge trên máy tính có RAM từ 8 GB, còn trống 3 GB. Lần đầu có thể mất hơn 10 phút để tải. Tùy máy, mỗi lượt có thể chờ 15–90 giây hoặc lâu hơn. Cần bấm nạp lại sau khi tải lại trang, trình duyệt sẽ dùng bộ nhớ đệm nếu còn.</small>
+    <small>Nên dùng cửa sổ thường của Chrome hoặc Edge trên máy tính có RAM từ 8 GB, còn trống 3 GB. Lần đầu có thể mất hơn 10 phút để tải. Tùy máy, mỗi lượt có thể chờ 15–90 giây hoặc lâu hơn. Cần bấm nạp lại sau khi tải lại trang, trình duyệt sẽ dùng bộ nhớ đệm nếu còn.</small>
     {connectable()?<button className="primary" disabled={busy} onClick={()=>start('browser')}>Nạp AI trên thiết bị</button>:<p>Thiết bị chưa hỗ trợ đủ bộ nhớ hoặc công nghệ cần thiết. Có thể dùng máy tính hoặc chọn kịch bản.</p>}
     {busy&&<button className="link" onClick={()=>{operation.current?.abort();setStatus('Đã hủy. Khi nạp lại, các phần đã tải xong sẽ được dùng tiếp.');}}>Hủy</button>}
     <details>
       <summary>Ghép nối máy này · Qwen3 4B</summary>
       <div className="stack">
-        <p>Dành cho máy đã cài gia sư cá nhân. Mở chương trình English Studio trên cùng máy tính và nhập mã hiển thị trong cửa sổ đó. Cho phép truy cập mạng cục bộ khi trình duyệt hỏi. Phiên kết thúc khi tải lại trang, tắt chương trình hoặc sau 8 giờ.</p>
+        <p>Dành cho máy đã cài gia sư cá nhân. Khởi động dịch vụ gia sư trên cùng máy tính và nhập mã hiển thị trong cửa sổ đó. Cho phép truy cập mạng cục bộ khi trình duyệt hỏi. Phiên kết thúc khi tải lại trang, tắt chương trình hoặc sau 8 giờ.</p>
         <label className="field">Mã dùng một lần<input inputMode="numeric" autoComplete="off" type="password" maxLength={10} value={code} onChange={e=>setCode(e.target.value)}/></label>
         <button className="secondary" disabled={busy||code.length!==10} onClick={()=>start('pair')}>Kết nối</button>
       </div>

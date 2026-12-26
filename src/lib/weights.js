@@ -48,6 +48,10 @@ async function asset(cache,url,sha,signal){
   return file;
 }
 export async function prepare(progress,signal){
+  const estimate=await navigator.storage.estimate?.().catch(()=>null);
+  if(estimate?.quota && estimate.quota<1400000000){
+    throw new DOMException('Không đủ chỗ để lưu mô hình.', 'QuotaExceededError');
+  }
   const cache=await caches.open(CACHE);
   let cursor=0,bytes=0;
   const parts=[],keys=[];
