@@ -1,3 +1,5 @@
+import Connect from './Connect.jsx';
+import {processor,providerName,clearContext} from '../lib/connection.js';
 import {useState,useRef,useEffect} from 'react';
 import {Volume2,VolumeX,Square,Languages,Lightbulb,AudioLines,RotateCcw,PhoneOff,MessagesSquare} from 'lucide-react';
 import {useStudio} from '../studio.js';
@@ -25,12 +27,13 @@ export default function Coach(){
   if(session)return <Room {...session} leave={()=>start(null)}/>;
   return <div className="content stack">
     <div className="row"><h1>Phòng luyện nói</h1><a href="#home" className="link">Về hôm nay</a></div>
+    <Connect/>
     <section className="panel pad stack">
       <div className="seg">
         <button disabled={!ai} aria-pressed={mode!=='script'} onClick={()=>setScript(false)}>AI Conversation</button>
         <button aria-pressed={mode==='script'} onClick={()=>{setScript(true);if(!guided.includes(scene))choose('cafe');}}>Theo kịch bản</button>
       </div>
-      <p role="status">{server===null?'Đang kiểm tra kết nối…':mode==='server'?'Qwen3 4B trên máy Preview · Hỏi tiếp theo câu trả lời của bạn. Máy có thể cần vài giây để suy nghĩ.':mode==='device'?'AI có sẵn trên thiết bị · Góp ý bằng tiếng Anh.':(ai?'':'Chưa có mô hình AI khả dụng. ')+'4 kịch bản miễn phí, mỗi bài 5 lượt có sẵn. Câu hỏi cố định, không dùng AI hội thoại.'}</p>
+      <p role="status">{server===null?'Đang kiểm tra kết nối…':mode==='server'?providerName(server)+' · Hỏi tiếp theo câu trả lời của bạn. Máy có thể cần vài giây để suy nghĩ.':mode==='device'?'AI có sẵn trên thiết bị · Góp ý bằng tiếng Anh.':(ai?'':'Chưa có mô hình AI khả dụng. ')+'4 kịch bản miễn phí, mỗi bài 5 lượt có sẵn. Câu hỏi cố định, không dùng AI hội thoại.'}</p>
       <div className="grid2">
         <label className="field">Chủ đề
           <select value={scene.id} onChange={e=>choose(e.target.value)}>{scenes.map(x=><option key={x.id} value={x.id}>{x.id==='chat'&&mode==='script'?'Một ngày của bạn':x.title}</option>)}</select>
@@ -43,7 +46,7 @@ export default function Coach(){
       <div className="row"><b>Góp ý</b><div className="seg">{[['end','Cuối buổi'],['turn','Sau từng lượt']].map(([key,label])=>
         <button key={key} aria-pressed={feedback===key} onClick={()=>setFeedback(key)}>{label}</button>)}</div></div>
       <label className="inline"><input type="checkbox" checked={auto} onChange={e=>setAuto(e.target.checked)}/>Gửi ngay khi dừng micro</label>
-      <small>{server?'Âm thanh từ micro và câu cần đọc gửi đến máy Preview để nhận dạng và phát giọng. '+(mode==='server'?'Gia sư nhận tối đa 16 cặp câu gần nhất trong buổi. ':''):'Dịch vụ giọng nói của trình duyệt có thể nhận âm thanh và văn bản. '}Ứng dụng chỉ lưu số lượt và thời gian, không lưu ghi âm hay nội dung trò chuyện. Tránh chia sẻ thông tin nhạy cảm.</small>
+      <small>{server?'Âm thanh và câu cần đọc được xử lý trên '+processor(server)+'. '+(mode==='server'?'Gia sư nhận tối đa 16 cặp câu gần nhất trong buổi. ':''):'Dịch vụ giọng nói của trình duyệt có thể nhận âm thanh và văn bản. '}Ứng dụng chỉ lưu số lượt và thời gian, không lưu ghi âm hay nội dung trò chuyện. Tránh chia sẻ thông tin nhạy cảm.</small>
       <button className="primary" disabled={server===null} onClick={()=>{
         update(x=>({...x,settings:{...x.settings,feedback}}));start({scene,level,mode,auto,feedback});
       }}><AudioLines/>Bắt đầu trò chuyện</button>
@@ -63,7 +66,7 @@ function Feedback({turn}){
 }
 
 function Room({scene,level,mode,auto,feedback,leave}){
-  const {update}=useStudio();
+  const {update,server}=useStudio();
   const player=usePlayer(({A0:0.75,A1:0.85,A2:0.9,B1:1,B2:1,C1:1.1,C2:1.15})[level]);
   const script=mode==='script';
   const [history,setHistory]=useState([]);
@@ -83,7 +86,7 @@ function Room({scene,level,mode,auto,feedback,leave}){
   const initial=useRef(()=>player.play(scene.lines[0][0]));
   useEffect(()=>{
     initial.current();
-    return ()=>controller.current?.abort();
+    return ()=>{controller.current?.abort();clearContext();};
   },[]);
   function cancel(){
     controller.current?.abort();player.stop();setBusy('');setError('');setHelper('');
@@ -144,7 +147,7 @@ function Room({scene,level,mode,auto,feedback,leave}){
     if(!muted)player.play(history[i].question);
   }
   const title=scene.id==='chat'&&script?'Một ngày của bạn':scene.title;
-  const label=script?'Kịch bản':mode==='server'?'Qwen3 · AI':'AI thiết bị';
+  const label=script?'Kịch bản':mode==='server'?server==='browser'?'Qwen2.5 · AI':'Qwen3 · AI':'AI thiết bị';
   const controls=<div className="actions">
     <button className="secondary" disabled={active||muted} onClick={()=>player.playing?player.stop():player.play(question)}>{player.playing?<><Square/>Dừng đọc</>:<><Volume2/>Nghe lại</>}</button>
     <Speed player={player}/>

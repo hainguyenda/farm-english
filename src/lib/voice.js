@@ -62,6 +62,7 @@ export async function playVoice(text,server,lang,rate,signal) {
   if(signal.aborted)return;
   const url=URL.createObjectURL(sound);
   const audio=new Audio(url);
+  if(server==='browser')audio.playbackRate=rate;
   try{
     await new Promise((resolve,reject)=>{
       audio.onended=resolve;

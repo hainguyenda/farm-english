@@ -1,3 +1,4 @@
+import {endpoint,connected,inBrowser} from './connection.js';
 // Providers never receive learner profile data, local storage or credentials.
 export async function request(path, data, signal, timeout=45000) {
   const audio = data instanceof Blob;
@@ -5,11 +6,12 @@ export async function request(path, data, signal, timeout=45000) {
   const cancel = () => controller.abort();
   if (signal?.aborted) cancel();
   signal?.addEventListener('abort',cancel);
-  const timer = setTimeout(cancel,timeout);
+  const timer = setTimeout(cancel,connected()==='browser'?Math.max(timeout,120000):timeout);
   try {
-    const r = await fetch('/api/'+path,{method:'POST',signal:controller.signal, cache:'no-store',
+    if(connected()==='browser')return await inBrowser(path,data,controller.signal);
+    const r = await endpoint(path,{method:'POST',signal:controller.signal, cache:'no-store',
       headers:{'Content-Type':audio ? data.type : 'application/json'},body:audio ? data : JSON.stringify(data)});
-    if (!r.ok) throw new Error(({429:'Máy chủ đang bận. Thử lại sau vài giây.',422:'Chưa nghe rõ. Hãy nói lại gần micro hơn.',413:'Câu quá dài. Hãy thử câu ngắn hơn.'})[r.status] || 'Chưa kết nối được với gia sư. Hãy thử lại.');
+    if (!r.ok) throw new Error(({401:'Đã hết phiên ghép nối. Hãy kết thúc buổi và kết nối lại.',429:'Máy chủ đang bận. Thử lại sau vài giây.',422:'Chưa nghe rõ. Hãy nói lại gần micro hơn.',413:'Câu quá dài. Hãy thử câu ngắn hơn.'})[r.status] || 'Chưa kết nối được với gia sư. Hãy thử lại.');
     return path==='tts' ? await r.blob() : await r.json();
   } catch (e) {
     if (signal?.aborted) throw e;

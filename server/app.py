@@ -23,7 +23,7 @@ ROOT = Path(__file__).resolve().parents[1]
 MODELS = ROOT.parent / "models"
 app = FastAPI(openapi_url=None, docs_url=None, redoc_url=None)
 ort.disable_telemetry_events()
-speech = PiperVoice.load(MODELS / "en_US-lessac-medium.onnx")
+speech = PiperVoice.load(MODELS / "en_US-ljspeech-medium.onnx")
 ear = WhisperModel(str(MODELS / "whisper"), device="cpu", compute_type="int8", cpu_threads=3, local_files_only=True)
 brain = Llama(model_path=str(MODELS / "qwen.gguf"), n_ctx=4096, n_threads=4,
               n_threads_batch=4, verbose=False, chat_format="chatml")
@@ -51,7 +51,7 @@ async def privacy(request: Request, call_next):
                 return Response(status_code=415)
         elif content_type != 'application/json':
             return Response(status_code=415)
-        if request.headers.get('sec-fetch-site') == 'cross-site':
+        if request.headers.get('sec-fetch-site') == 'cross-site' and not getattr(app.state, 'paired', False):
             return Response(status_code=403)
     result = await call_next(request)
     if request.url.path.startswith('/api/'):
@@ -207,6 +207,6 @@ def help_with(data: Help):
     return {"text":result}
 
 
-app.mount("/", StaticFiles(directory=ROOT / 'dist', html=True), name="web")
 if __name__ == "__main__":
-    uvicorn.run(app, host="0.0.0.0", port=3000, access_log=False)
+    app.mount("/", StaticFiles(directory=ROOT / 'dist', html=True), name="web")
+    uvicorn.run(app, host="127.0.0.1", port=3000, access_log=False)

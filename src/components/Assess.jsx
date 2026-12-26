@@ -1,3 +1,4 @@
+import {processor} from '../lib/connection.js';
 import {useState} from 'react';
 import {SKILLS,names,useStudio} from '../studio.js';
 import {usePlayer,Listen,VoiceInput} from './Audio.jsx';
@@ -81,7 +82,7 @@ export default function Assess(){
     {step<0?<section className="panel pad stack">
       <h2>Chọn điểm xuất phát</h2>
       <p>Có thể bỏ qua từng kỹ năng để giữ nguyên lộ trình. Chỉ áp dụng thay đổi khi bạn đồng ý ở cuối bài. Bạn có thể tự chọn bậc cao hơn trong Lộ trình.</p>
-      <p>Phần nói cần micro. {server?'Âm thanh gửi đến máy Preview để nhận dạng.':'Trình duyệt có thể gửi âm thanh tới dịch vụ nhận dạng.'} Ứng dụng không lưu ghi âm.</p>
+      <p>Phần nói cần micro. {server?'Âm thanh được nhận dạng trên '+processor(server)+'.':'Trình duyệt có thể gửi âm thanh tới dịch vụ nhận dạng.'} Ứng dụng không lưu ghi âm.</p>
       <button className="primary" onClick={()=>set(0)}>Bắt đầu đánh giá</button>
     </section>:skill?<>
       <div className="row"><b>{names[skill]} · Câu {step%3+1}/3</b><button className="link" onClick={()=>set(step+3-step%3)}>Bỏ qua phần {names[skill]}</button></div>

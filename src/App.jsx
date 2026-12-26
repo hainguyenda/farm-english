@@ -1,3 +1,4 @@
+import {connected} from './lib/connection.js';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { LayoutGrid, LibraryBig, MessagesSquare, Layers, ChartNoAxesColumn, Settings2, ArrowRight, ArrowUpRight, ChevronRight, Goal, BookOpenCheck, ClipboardCheck, AudioLines, CalendarDays, CirclePlay, NotebookPen } from 'lucide-react';
 import { load, save, todayKey } from './lib/storage.js';
@@ -41,16 +42,18 @@ export default function App() {
     return () => { window.removeEventListener('hashchange',change); window.removeEventListener('focus',tick); clearInterval(timer); };
   }, []);
   useEffect(() => {
+    if(connected()){setServer(connected());return;}
+    if(location.hostname.endsWith('.vercel.app')){setServer(false);return;}
     const controller=new AbortController();
     let active=true;
     const timer=setTimeout(()=>controller.abort(),8000);
     fetch('/api/status', { cache:'no-store',signal:controller.signal })
-      .then(r => r.ok && r.json()).then(x => {if(active)setServer(!!x?.localCoach);})
-      .catch(() => {if(active)setServer(false);}).finally(()=>clearTimeout(timer));
+      .then(r => r.ok && r.json()).then(x => {if(active)setServer(connected()||(x?.localCoach?'server':false));})
+      .catch(() => {if(active)setServer(connected()||false);}).finally(()=>clearTimeout(timer));
     return ()=>{active=false;clearTimeout(timer);controller.abort();};
   }, [route]);
   const immersive = ['lesson','assess','coach'].includes(page);
-  return <Studio.Provider value={{s,update,args,today,server}}>
+  return <Studio.Provider value={{s,update,args,today,server,setServer}}>
     <a href="#content" className="skip" onClick={e => {e.preventDefault(); main.current.focus();}}>Đến nội dung</a>
     <header className="top"><div className="bar">
       <a className="brand" href="#home"><img src="/icon.svg" width="37" height="37" alt=""/>English Studio</a>

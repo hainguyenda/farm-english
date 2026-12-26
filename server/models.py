@@ -5,14 +5,14 @@ from pathlib import Path
 
 DEST = Path(__file__).resolve().parents[2] / 'models'
 WHISPER = 'Systran/faster-whisper-base.en/resolve/main/'
-PIPER = 'rhasspy/piper-voices/resolve/main/en/en_US/lessac/medium/'
+PIPER = 'rhasspy/piper-voices/resolve/main/en/en_US/ljspeech/medium/'
 FILES = {
     'qwen.gguf': ('unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507-Q4_K_M.gguf',
                   '3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597'),
-    'en_US-lessac-medium.onnx': (PIPER + 'en_US-lessac-medium.onnx',
-                                 '5efe09e69902187827af646e1a6e9d269dee769f9877d17b16b1b46eeaaf019f'),
-    'en_US-lessac-medium.onnx.json': (PIPER + 'en_US-lessac-medium.onnx.json',
-                                      'efe19c417bed055f2d69908248c6ba650fa135bc868b0e6abb3da181dab690a0'),
+    'en_US-ljspeech-medium.onnx': (PIPER + 'en_US-ljspeech-medium.onnx',
+                                 '6f52a751e2349abe7a76735eb09dc1875298c77ea2342ffd2fef79ff81b87f22'),
+    'en_US-ljspeech-medium.onnx.json': (PIPER + 'en_US-ljspeech-medium.onnx.json',
+                                      '141d612cc0a95ed7efc1ca936b845c2364967f2e9217c5dbfcf69fc4d6c65860'),
     'whisper/config.json': (WHISPER + 'config.json', 'f3bc3821e9fc76a27bae538e11ae5b677dcdd352b4600429ce7951d398569aeb'),
     'whisper/model.bin': (WHISPER + 'model.bin', '2a166925539a16005f14ff328359f9b9adb9dc4fb631bb3b227526862e93e2ef'),
     'whisper/tokenizer.json': (WHISPER + 'tokenizer.json', '929c5252409436dce1b38a75d1abbcb5e132d170d8e324e4e04ed915fa2d22df'),

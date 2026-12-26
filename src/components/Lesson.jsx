@@ -1,3 +1,4 @@
+import {processor} from '../lib/connection.js';
 import {useEffect,useRef,useState} from 'react';
 import {ArrowLeft, ArrowRight, BookmarkPlus, Check, Volume2} from 'lucide-react';
 import {useStudio,names,catalog,SKILLS,nextTask} from '../studio.js';
@@ -97,7 +98,7 @@ export function Writing({unit,report,assessment=false}) {
       {!review.issues.length && <p className="notice">Chưa thấy lỗi trong các mẫu ngữ pháp đã kiểm tra. Hãy đối chiếu ý và giọng điệu với bài mẫu.</p>}
       <div><b>Cách viết tham khảo</b><p className="passage" lang="en">{task.sample}</p></div>
       {server && !assessment && <>
-        <small>Nếu chọn AI, bài viết được gửi đến mô hình trên máy Preview để góp ý, không lưu bản nháp.</small>
+        <small>Nếu chọn AI, bài viết được gửi đến mô hình trên {processor(server)} để góp ý, không lưu bản nháp.</small>
         <button className="secondary" disabled={busy} onClick={improve}>{busy?'Đang đọc bài viết…':'Nhờ AI sửa bài của tôi'}</button>
         {ai && <div role="status" className="notice">{ai.error||ai.tip}<p lang="en">{ai.natural}</p></div>}
       </>}

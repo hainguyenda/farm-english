@@ -1,3 +1,4 @@
+import {processor} from '../lib/connection.js';
 import {useState,useRef,useEffect,useCallback} from 'react';
 import {Mic, Square, Volume2, Send, Keyboard} from 'lucide-react';
 import {canRecord,capture,playVoice} from '../lib/voice.js';
@@ -119,7 +120,7 @@ export function VoiceInput({player,onSend,disabled=false,auto=false,onlyVoice=fa
   const valid=draft.trim() && draft.length<=500 && !status && !disabled && (!onlyVoice||seconds);
   return <div className="stack inputBlock">
     {children}
-    {mode==='mic' && <small>{server?'Giọng nói được gửi đến máy Preview để nhận dạng.':'Dịch vụ trình duyệt có thể nhận âm thanh để chuyển thành chữ.'} Ứng dụng không lưu bản thu.</small>}
+    {mode==='mic' && <small>{server?'Giọng nói được nhận dạng trên '+processor(server)+'.':'Dịch vụ trình duyệt có thể nhận âm thanh để chuyển thành chữ.'} Ứng dụng không lưu bản thu.</small>}
     {error && <p role="alert" className="alert">{error}</p>}
     {status && status!=='Đang nghe…' && <button className="link" onClick={()=>{
       const x=session.current;
