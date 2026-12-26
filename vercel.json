@@ -1,4 +1,1 @@
-{
-  "buildCommand": "node qa/verify.mjs",
-  "outputDirectory": "dist"
-}\n
+{"buildCommand":"node qa/verify.mjs","outputDirectory":"dist"}
